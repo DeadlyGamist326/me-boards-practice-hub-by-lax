@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Video Size Compressor</title>
+<style>
+:root{--bg:#f6f5f2;--card:#fff;--text:#1d1d1b;--mute:#6b6a65;--line:#e3e1da;--acc:#c2410c;--accfg:#fff;--ok:#15803d;--okbg:#e7f4ec;--bad:#b91c1c;--badbg:#fbeaea;--warn:#92400e;--warnbg:#fdf3e1}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171716;--card:#232321;--text:#efeee9;--mute:#a09f98;--line:#3a3a37;--acc:#fb923c;--accfg:#1a1a18;--ok:#4ade80;--okbg:#1b2e22;--bad:#f87171;--badbg:#3a1f1f;--warn:#fbbf24;--warnbg:#33290f;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;padding-block:20px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:900px;margin:0 auto}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;justify-content:space-between;margin-bottom:16px}
+h1{font-size:22px;margin:0;text-wrap:balance}
+.sub{color:var(--mute);margin:2px 0 0;font-size:13px}
+.up{display:inline-block;padding:11px 20px;border-radius:10px;background:var(--acc);color:var(--accfg);font-weight:700;cursor:pointer}
+.up:focus-within{outline:2px solid var(--text);outline-offset:2px}
+.up.off{opacity:.5;pointer-events:none}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:16px}
+.grid .panel{margin-bottom:0}
+.ph{margin:0 0 8px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}
+.empty{color:var(--mute);font-size:13px;padding:22px 0;text-align:center}
+button{font:600 13px system-ui,sans-serif;padding:8px 14px;border:1px solid var(--acc);border-radius:8px;background:transparent;color:var(--acc);cursor:pointer;white-space:nowrap}
+button.pri{background:var(--acc);color:var(--accfg)}
+button.sel{background:var(--acc);color:var(--accfg)}
+button:disabled{opacity:.5;cursor:not-allowed}
+button:focus-visible,input:focus-visible{outline:2px solid var(--text);outline-offset:2px}
+button[hidden],[hidden]{display:none!important}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.custom{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.custom input{width:110px;font:600 14px system-ui,sans-serif;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text)}
+.stats{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;font-size:13.5px;margin:0}
+.stats dt{color:var(--mute)}.stats dd{margin:0;font-weight:600;text-align:right;overflow-wrap:anywhere}
+.msg{border-radius:8px;padding:8px 10px;font-size:13px;margin:0 0 8px}
+.msg.warn{background:var(--warnbg);color:var(--warn)}
+.msg.bad{background:var(--badbg);color:var(--bad)}
+.msg.ok{background:var(--okbg);color:var(--ok)}
+.bar{height:10px;background:var(--line);border-radius:99px;overflow:hidden;margin:10px 0 4px}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .15s}
+.pt{font-size:12.5px;color:var(--mute);display:flex;justify-content:space-between;gap:8px}
+video{width:100%;max-height:60vh;background:#000;border-radius:8px;display:block}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+a.dl{display:inline-block;text-decoration:none;font:600 13px system-ui,sans-serif;padding:8px 14px;border-radius:8px;background:var(--acc);color:var(--accfg)}
+</style>
+</head>
+<body>
+<main>
+<div class="top">
+  <div><h1>Video Size Compressor</h1><p class="sub">Everything runs in your browser. Your video is never uploaded anywhere.</p></div>
+  <label id="upl" class="up">Choose video<input id="f" type="file" accept="video/*,.mp4,.mov,.mkv,.webm,.m4v"></label>
+</div>
+
+<div id="support" class="msg bad" hidden>This browser does not support the WebCodecs API needed for compression. Please use a recent version of Chrome, Edge, Safari 16.4+ or Firefox 130+.</div>
+<div id="loaderr" class="msg bad" hidden></div>
+
+<section class="panel" id="setup" hidden>
+  <div class="ph">Target size</div>
+  <div class="presets" id="presets"></div>
+  <div class="custom"><label for="cust">Custom (MB):</label><input id="cust" type="number" min="0.1" step="0.1" inputmode="decimal" placeholder="e.g. 8"></div>
+</section>
+
+<div class="grid" id="info" hidden>
+  <section class="panel">
+    <div class="ph">Video</div>
+    <dl class="stats" id="vstats"></dl>
+  </section>
+  <section class="panel">
+    <div class="ph">Plan</div>
+    <div id="warns"></div>
+    <dl class="stats" id="pstats"></dl>
+  </section>
+</div>
+
+<section class="panel" id="run" hidden>
+  <div class="acts" style="margin-top:0">
+    <button id="go" class="pri">Compress</button>
+    <button id="cancel" hidden>Cancel</button>
+  </div>
+  <div id="prog" hidden>
+    <div class="bar"><i id="pbar"></i></div>
+    <div class="pt"><span id="ptxt">Starting…</span><span id="ppct">0%</span></div>
+  </div>
+</section>
+
+<section class="panel" id="result" hidden>
+  <div class="ph">Result</div>
+  <div id="rmsg"></div>
+  <dl class="stats" id="rstats"></dl>
+  <div style="margin-top:12px"><video id="pv" controls playsinline></video></div>
+  <div class="acts"><a id="dl" class="dl" download>Download</a></div>
+</section>
+</main>
+
+<script type="module">
+const LIB = "https://cdn.jsdelivr.net/npm/mediabunny@1.66.5/dist/bundles/mediabunny.min.mjs";
+const $ = id => document.getElementById(id);
+const MB = 1e6;                 // 1 MB = 1,000,000 bytes (a little stricter than 1 MiB, so the file is under the limit either way)
+const FILL = 0.96;              // aim for 96% of the target for the first pass
+const OVERHEAD = 0.015;         // container overhead reserve
+const MIN_BPP = 0.05;           // below this bits per pixel per frame the picture gets visibly poor
+const PRESETS = [10, 25, 50, 100];
+const HEIGHTS = [2160, 1440, 1080, 720, 540, 480, 360, 270, 240];
+
+let M = null, file = null, meta = null, targetMB = 25, running = null, outUrl = null;
+
+const fmtSize = b => b >= 1e9 ? (b / 1e9).toFixed(2) + " GB" : b >= 1e6 ? (b / 1e6).toFixed(2) + " MB" : (b / 1e3).toFixed(0) + " KB";
+const fmtTime = s => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(s % 60).padStart(2, "0"); };
+const fmtRate = bps => bps >= 1e6 ? (bps / 1e6).toFixed(2) + " Mbps" : Math.round(bps / 1e3) + " kbps";
+const rows = (el, arr) => { el.innerHTML = ""; for (const [k, v] of arr) { const dt = document.createElement("dt"), dd = document.createElement("dd"); dt.textContent = k; dd.textContent = v; el.append(dt, dd); } };
+
+if (!("VideoEncoder" in window) || !("VideoDecoder" in window)) { $("support").hidden = false; $("upl").classList.add("off"); }
+
+async function loadLib() {
+  if (M) return M;
+  try { M = await import(LIB); } catch (e) { $("loaderr").textContent = "Could not load the video library (check your internet connection and reload the page)."; $("loaderr").hidden = false; throw e; }
+  return M;
+}
+
+// ---- presets
+const pr = $("presets");
+for (const n of PRESETS) { const b = document.createElement("button"); b.textContent = n + " MB"; b.dataset.mb = n; b.onclick = () => { $("cust").value = ""; setTarget(n); }; pr.append(b); }
+$("cust").addEventListener("input", () => { const v = parseFloat($("cust").value); if (v > 0) setTarget(v); else if (!$("cust").value) setTarget(null); });
+function setTarget(n) { targetMB = n; for (const b of pr.children) b.classList.toggle("sel", +b.dataset.mb === n && !$("cust").value); plan(); }
+
+// ---- plan
+function makePlan() {
+  if (!meta || !targetMB) return null;
+  const limit = targetMB * MB;
+  const total = limit * FILL * (1 - OVERHEAD) * 8 / meta.duration;       // bits per second for everything
+  const a = meta.hasAudio ? Math.min(128e3, Math.max(48e3, total * 0.12)) : 0;
+  const v = Math.max(total - a, 20e3);
+  // pick output size: biggest height (not above the source) that still gets enough bits per pixel
+  const fps = Math.min(meta.fps, 30);
+  const srcH = Math.min(meta.w, meta.h) === meta.w ? meta.h : meta.h; // display height
+  let h = Math.min(srcH, HEIGHTS[0]);
+  const cands = [srcH, ...HEIGHTS.filter(x => x < srcH)];
+  let chosen = cands[cands.length - 1];
+  for (const c of cands) { const w = meta.w * c / meta.h; if (v / (w * c * fps) >= MIN_BPP) { chosen = c; break; } }
+  h = chosen;
+  const w = meta.w * h / meta.h;
+  const bpp = v / (w * h * fps);
+  return { limit, a, v, h, w, fps, bpp, scaled: h < srcH, under: meta.size <= limit, est: (v + a) * meta.duration / 8 * (1 + OVERHEAD) };
+}
+
+function plan() {
+  const p = makePlan();
+  $("run").hidden = !meta; $("info").hidden = !meta; $("setup").hidden = !meta;
+  if (!meta) return;
+  const w = $("warns"); w.innerHTML = "";
+  const add = (c, t) => { const d = document.createElement("p"); d.className = "msg " + c; d.textContent = t; w.append(d); };
+  $("go").disabled = !p || !!running;
+  if (!p) { rows($("pstats"), [["Target", "Choose a size"]]); return; }
+  if (p.under) add("warn", "This video is already under " + targetMB + " MB (" + fmtSize(meta.size) + "). Compressing again will only lower its quality; you can keep the original instead.");
+  if (p.bpp < MIN_BPP) add("bad", "The target is very small for a " + fmtTime(meta.duration) + " video. Quality will be poor even at " + Math.round(p.h) + "p. Choose a larger size or trim the video first.");
+  else if (p.scaled) add("warn", "The target is small for this length, so the picture will be scaled down to " + Math.round(p.w) + "×" + Math.round(p.h) + " to keep it watchable.");
+  rows($("pstats"), [
+    ["Target (max)", fmtSize(p.limit)],
+    ["Estimated size", fmtSize(Math.min(p.est, meta.size > p.est || !p.under ? p.est : meta.size))],
+    ["Video bitrate", fmtRate(p.v)],
+    ["Audio bitrate", meta.hasAudio ? fmtRate(p.a) : "no audio"],
+    ["Output resolution", Math.round(p.w) + "×" + Math.round(p.h) + " @ " + Math.round(p.fps) + " fps"],
+  ]);
+}
+
+// ---- pick file
+$("f").addEventListener("change", async e => {
+  const f = e.target.files[0]; if (!f) return;
+  reset();
+  file = f; meta = null;
+  $("loaderr").hidden = true;
+  try {
+    const { Input, BlobSource, ALL_FORMATS } = await loadLib();
+    const input = new Input({ source: new BlobSource(f), formats: ALL_FORMATS });
+    const vt = await input.getPrimaryVideoTrack();
+    if (!vt) throw new Error("no video track");
+    const at = await input.getPrimaryAudioTrack();
+    const duration = await input.computeDuration();
+    let fps = 30; try { const s = await vt.computePacketStats(120); if (isFinite(s.averagePacketRate) && s.averagePacketRate > 1) fps = s.averagePacketRate; } catch {}
+    const w = await vt.getDisplayWidth(), h = await vt.getDisplayHeight();
+    meta = { duration, fps, w, h, hasAudio: !!at, size: f.size, name: f.name };
+    rows($("vstats"), [["File", f.name], ["Size", fmtSize(f.size)], ["Duration", fmtTime(duration)], ["Resolution", w + "×" + h + " @ " + Math.round(fps) + " fps"], ["Audio", at ? "yes" : "none"]]);
+    if (!targetMB) setTarget(25); else setTarget(targetMB);
+  } catch (err) {
+    meta = null; plan();
+    if (!$("loaderr").hidden) return;
+    $("loaderr").textContent = "Could not read this video (" + (err.message || err) + "). Try an MP4, MOV, MKV or WebM file.";
+    $("loaderr").hidden = false;
+  }
+});
+
+function reset() {
+  if (outUrl) { URL.revokeObjectURL(outUrl); outUrl = null; }
+  $("result").hidden = true; $("prog").hidden = true; $("pv").removeAttribute("src");
+}
+
+// ---- compress
+async function encodeOnce(vbps, p, attempt, attempts) {
+  const { Input, BlobSource, ALL_FORMATS, Output, Mp4OutputFormat, WebMOutputFormat, BufferTarget, Conversion, getFirstEncodableVideoCodec } = M;
+  const vcodec = await getFirstEncodableVideoCodec(["avc", "vp9", "av1"], { width: Math.round(p.w / 2) * 2, height: Math.round(p.h / 2) * 2 });
+  if (!vcodec) throw new Error("This browser cannot encode video at this size");
+  const mp4 = vcodec === "avc";
+  const acodec = meta.hasAudio ? (mp4 && await M.canEncodeAudio("aac") ? "aac" : await M.canEncodeAudio("opus") ? "opus" : null) : null;
+  const input = new Input({ source: new BlobSource(file), formats: ALL_FORMATS });
+  const target = new BufferTarget();
+  const output = new Output({ format: mp4 ? new Mp4OutputFormat() : new WebMOutputFormat(), target });
+  const opts = {
+    input, output,
+    video: { codec: vcodec, bitrate: Math.round(vbps), height: Math.round(p.h / 2) * 2, width: Math.round(p.w / 2) * 2, fit: "contain", frameRate: Math.round(p.fps), forceTranscode: true, keyFrameInterval: 4 },
+    audio: acodec ? { codec: acodec, bitrate: Math.round(p.a), numberOfChannels: 2, forceTranscode: true } : { discard: true },
+    showWarnings: false,
+  };
+  const conv = await Conversion.init(opts);
+  if (!conv.isValid) throw new Error("This video cannot be converted in this browser");
+  running = conv;
+  conv.onProgress = pr => {
+    const overall = (attempt + pr) / attempts;
+    $("pbar").style.width = (overall * 100).toFixed(1) + "%";
+    $("ppct").textContent = Math.round(overall * 100) + "%";
+    $("ptxt").textContent = (attempt ? "Pass " + (attempt + 1) + ": adjusting to fit the target…" : "Compressing…");
+  };
+  await conv.execute();
+  running = null;
+  return { buf: target.buffer, mime: mp4 ? "video/mp4" : "video/webm", ext: mp4 ? "mp4" : "webm", vcodec, acodec };
+}
+
+$("go").onclick = async () => {
+  const p = makePlan(); if (!p || running) return;
+  reset();
+  $("go").disabled = true; $("cancel").hidden = false; $("prog").hidden = false; $("upl").classList.add("off");
+  $("pbar").style.width = "0"; $("ppct").textContent = "0%"; $("ptxt").textContent = "Starting…";
+  const t0 = performance.now();
+  let vbps = p.v, best = null, passes = 0;
+  const MAXP = 3;
+  try {
+    for (let i = 0; i < MAXP; i++) {
+      const r = await encodeOnce(vbps, p, i, MAXP);
+      passes++;
+      r.size = r.buf.byteLength;
+      if (!best || (r.size <= p.limit && (best.size > p.limit || r.size > best.size)) || (best.size > p.limit && r.size < best.size)) best = r;
+      if (r.size <= p.limit) break;
+      vbps = Math.max(vbps * (p.limit * 0.97 / r.size), 10e3); // output overshot: lower the bitrate and try again
+    }
+    $("pbar").style.width = "100%"; $("ppct").textContent = "100%"; $("ptxt").textContent = "Done";
+    const blob = new Blob([best.buf], { type: best.mime });
+    outUrl = URL.createObjectURL(blob);
+    $("pv").src = outUrl;
+    const dl = $("dl"); dl.href = outUrl;
+    dl.download = meta.name.replace(/\.[^.]+$/, "") + "-compressed." + best.ext;
+    const ok = best.size <= p.limit;
+    $("rmsg").innerHTML = "";
+    const m = document.createElement("p"); m.className = "msg " + (ok ? "ok" : "bad");
+    m.textContent = ok ? "Done. The result is " + fmtSize(best.size) + ", under your " + fmtSize(p.limit) + " target (" + Math.round(best.size / p.limit * 100) + "% of it)." :
+      "The result is " + fmtSize(best.size) + ", still over the " + fmtSize(p.limit) + " target. Try a smaller target or trim the video.";
+    $("rmsg").append(m);
+    if (best.size > meta.size) { const n = document.createElement("p"); n.className = "msg warn"; n.textContent = "The new file is larger than the original, so keeping the original is better."; $("rmsg").append(n); }
+    rows($("rstats"), [["Original", fmtSize(meta.size)], ["Estimated", fmtSize(p.est)], ["Final", fmtSize(best.size)], ["Saved", Math.max(0, (1 - best.size / meta.size) * 100).toFixed(0) + "%"], ["Codec", best.vcodec.toUpperCase() + (best.acodec ? " + " + best.acodec.toUpperCase() : "") + " (" + best.ext.toUpperCase() + ")"], ["Passes", String(passes)], ["Time taken", fmtTime((performance.now() - t0) / 1000)]]);
+    $("result").hidden = false;
+    $("result").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  } catch (err) {
+    $("ptxt").textContent = err && err.canceled ? "Canceled" : "Failed: " + (err.message || err);
+  } finally {
+    running = null; $("cancel").hidden = true; $("go").disabled = false; $("upl").classList.remove("off");
+    plan_btn();
+  }
+};
+function plan_btn() { $("go").disabled = !makePlan(); }
+$("cancel").onclick = async () => { if (running) { try { await running.cancel(); } catch {} } };
+
+setTarget(25);
+window.__vsc = { makePlan, get meta() { return meta; } }; // handy for testing
+</script>
+</body>
+</html>
