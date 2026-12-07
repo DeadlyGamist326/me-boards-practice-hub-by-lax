@@ -53,6 +53,8 @@ label.s{font-size:12px;color:var(--mute);display:flex;align-items:center;gap:6px
   <button id="dup" disabled>Duplicate box</button>
   <button id="allp" disabled title="Copy the selected box to the same place on every page">Copy to all pages</button>
   <label class="s" title="One box shown at the same position and size on every page. Works on the selected box; with nothing selected it sets the default for new boxes."><input type="checkbox" id="allon"> Apply to all pages</label>
+  <label class="btn" id="moreLbl" title="Pick more PDFs. The same white boxes (same place and size relative to the page) are applied to them when you press Save.">Add more PDFs<input type="file" id="more" accept="application/pdf,.pdf" multiple></label>
+  <button id="moreClr" disabled>Clear extra PDFs</button>
   <button id="del" disabled>Delete box</button>
   <button id="clr" disabled>Clear page boxes</button>
   <span class="sp"></span>
@@ -62,10 +64,11 @@ label.s{font-size:12px;color:var(--mute);display:flex;align-items:center;gap:6px
   <button class="pri" id="save" disabled>Save PDF</button>
 </div>
 <p id="msg"></p>
+<p id="extras" class="howto" style="display:none"></p>
 <div id="stage"><div id="drop">Open a PDF (or drop it here), then drag on any page to draw a white box.</div></div>
 
 <div class="howto">
-<b>How to use:</b> 1) Open a PDF. 2) Drag on a page to draw a white box; draw as many as you want on any page. 3) Click a box to select it: drag to move, use the blue dots to resize, <b>Delete</b> removes it, tick <b>Apply to all pages</b> to show the selected box at the same position and size on every page (moving or resizing it on any page moves it everywhere; untick to return it to one page), arrow keys nudge it (Shift = bigger steps), Ctrl+Z undoes. 4) Press <b>Save PDF</b>. Pages with boxes are flattened into an image with the boxes burned in, so the covered text and pictures cannot be selected or copied. Pages without boxes are kept untouched.
+<b>How to use:</b> 1) Open a PDF. 2) Drag on a page to draw a white box; draw as many as you want on any page. 3) Click a box to select it: drag to move, use the blue dots to resize, <b>Delete</b> removes it, tick <b>Apply to all pages</b> to show the selected box at the same position and size on every page (moving or resizing it on any page moves it everywhere; untick to return it to one page), arrow keys nudge it (Shift = bigger steps), Ctrl+Z undoes. 4) Optional: press <b>Add more PDFs</b> to pick other PDFs; the same boxes (same place and size relative to the page, scaled if the page size differs) are applied to them too. 5) Press <b>Save PDF</b> (each PDF is saved as its own "(covered)" file). Pages with boxes are flattened into an image with the boxes burned in, so the covered text and pictures cannot be selected or copied. Pages without boxes are kept untouched.
 </div>
 </main>
 
@@ -238,41 +241,77 @@ document.addEventListener("keydown",e=>{
   if(m){e.preventDefault();const b=boxes.find(x=>x.id===sel);b.x+=m[0];b.y+=m[1];clamp(b,pages[b.page]);placeAll(b)}
 });
 
+/* ---- extra PDFs (batch) ---- */
+let extras=[]; // {name,bytes}
+function showExtras(){
+  const e=$("extras");$("moreClr").disabled=!extras.length;
+  if(!extras.length){e.style.display="none";e.textContent="";return}
+  e.style.display="";
+  e.textContent="Extra PDFs ("+extras.length+"): "+extras.map(x=>x.name).join(", ")+". Save will cover these too. Boxes are placed by their position relative to the page, so PDFs with a different page size get the boxes scaled in proportion. A box for one page only goes on the same page number in each PDF; an Apply to all pages box goes on every page.";
+}
+$("more").onchange=async e=>{
+  const fs=[...e.target.files];e.target.value="";
+  for(const f of fs){try{extras.push({name:f.name,bytes:new Uint8Array(await f.arrayBuffer())})}catch(err){say("Could not read "+f.name,"bad")}}
+  showExtras();
+};
+$("moreClr").onclick=()=>{extras=[];showExtras()};
+
 /* ---- export ---- */
+// Cover one document. bs boxes are in coordinates of their reference page (pages[b.page]); scaled to each target page.
+async function coverDoc(pdfDoc,bytes,dpi,fmt,label){
+  const out=await PDFLib.PDFDocument.create();
+  const src=await PDFLib.PDFDocument.load(bytes,{ignoreEncryption:true});
+  const n=pdfDoc.numPages;
+  for(let i=0;i<n;i++){
+    say(label+"page "+(i+1)+" of "+n+" ...");
+    const bs=boxes.filter(b=>b.all||b.page===i);
+    if(!bs.length){const [cp]=await out.copyPages(src,[i]);out.addPage(cp);continue}
+    const page=await pdfDoc.getPage(i+1),sc=dpi/72,vp=page.getViewport({scale:sc});
+    const pw=vp.width/sc,ph=vp.height/sc;
+    const cv=document.createElement("canvas");cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);
+    const ctx=cv.getContext("2d");
+    ctx.fillStyle="#fff";ctx.fillRect(0,0,cv.width,cv.height);
+    await page.render({canvasContext:ctx,viewport:vp}).promise;
+    ctx.fillStyle="#fff";
+    bs.forEach(b=>{
+      const r=pages[b.page]||pages[0],fx=pw/r.w,fy=ph/r.h;
+      // slightly expand each box (1 px) so no anti-aliased edge of the covered content remains
+      ctx.fillRect(Math.floor(b.x*fx*sc)-1,Math.floor(b.y*fy*sc)-1,Math.ceil(b.w*fx*sc)+2,Math.ceil(b.h*fy*sc)+2)});
+    const blob=await new Promise(r=>cv.toBlob(r,fmt==="png"?"image/png":"image/jpeg",0.92));
+    const ib=new Uint8Array(await blob.arrayBuffer());
+    const img=fmt==="png"?await out.embedPng(ib):await out.embedJpg(ib);
+    const pg=out.addPage([pw,ph]);
+    pg.drawImage(img,{x:0,y:0,width:pw,height:ph});
+    cv.width=cv.height=0;
+  }
+  return out.save();
+}
+function download(data,name){
+  const url=URL.createObjectURL(new Blob([data],{type:"application/pdf"}));
+  const a=document.createElement("a");a.href=url;a.download=name.replace(/\.pdf$/i,"")+" (covered).pdf";
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);
+  return a.download;
+}
 $("save").onclick=async()=>{
   if(!pdf)return;
-  const withBoxes=boxes.some(b=>b.all)?pages.map(p=>p.idx):[...new Set(boxes.map(b=>b.page))];
-  if(!withBoxes.length&&!confirm("No white boxes drawn. Save an unchanged copy?"))return;
+  if(!boxes.length&&!confirm("No white boxes drawn. Save an unchanged copy?"))return;
   const dpi=parseInt($("dpi").value,10),fmt=$("fmt").value;
   $("save").disabled=true;
+  const done=[],failed=[];
   try{
-    const out=await PDFLib.PDFDocument.create();
-    const src=await PDFLib.PDFDocument.load(srcBytes,{ignoreEncryption:true});
-    for(let i=0;i<pdf.numPages;i++){
-      say("Saving page "+(i+1)+" of "+pdf.numPages+" ...");
-      const bs=boxes.filter(b=>b.all||b.page===i);
-      if(!bs.length){const [cp]=await out.copyPages(src,[i]);out.addPage(cp);continue}
-      const page=await pdf.getPage(i+1),sc=dpi/72,vp=page.getViewport({scale:sc});
-      const cv=document.createElement("canvas");cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);
-      const ctx=cv.getContext("2d");
-      ctx.fillStyle="#fff";ctx.fillRect(0,0,cv.width,cv.height);
-      await page.render({canvasContext:ctx,viewport:vp}).promise;
-      ctx.fillStyle="#fff";
-      // slightly expand each box (1 px) so no anti-aliased edge of the covered content remains
-      bs.forEach(b=>ctx.fillRect(Math.floor(b.x*sc)-1,Math.floor(b.y*sc)-1,Math.ceil(b.w*sc)+2,Math.ceil(b.h*sc)+2));
-      const blob=await new Promise(r=>cv.toBlob(r,fmt==="png"?"image/png":"image/jpeg",0.92));
-      const bytes=new Uint8Array(await blob.arrayBuffer());
-      const img=fmt==="png"?await out.embedPng(bytes):await out.embedJpg(bytes);
-      const pg=out.addPage([vp.width/sc,vp.height/sc]);
-      pg.drawImage(img,{x:0,y:0,width:vp.width/sc,height:vp.height/sc});
-      cv.width=cv.height=0;
+    const total=1+extras.length,pre=t=>(total>1?t:"");
+    const data=await coverDoc(pdf,srcBytes,dpi,fmt,pre("1/"+total+" "+fileName+": ")+"Saving ");
+    window.__lastSaved=data;done.push(download(data,fileName));
+    for(let k=0;k<extras.length;k++){
+      const x=extras[k];
+      try{
+        const d=await pdfjsLib.getDocument({data:x.bytes.slice()}).promise;
+        const o=await coverDoc(d,x.bytes,dpi,fmt,(k+2)+"/"+total+" "+x.name+": Saving ");
+        await new Promise(r=>setTimeout(r,400));
+        done.push(download(o,x.name));
+      }catch(err){console.error(err);failed.push(x.name)}
     }
-    const data=await out.save();
-    const url=URL.createObjectURL(new Blob([data],{type:"application/pdf"}));
-    const a=document.createElement("a");a.href=url;a.download=fileName.replace(/\.pdf$/i,"")+" (covered).pdf";
-    document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);
-    window.__lastSaved=data;
-    say("Saved "+a.download+" ("+withBoxes.length+" page"+(withBoxes.length===1?"":"s")+" flattened).","ok");
+    say("Saved "+done.length+" file"+(done.length===1?"":"s")+": "+done.join(", ")+"."+(failed.length?" Failed: "+failed.join(", ")+".":"")+(done.length>1?" If your browser blocks multiple downloads, allow them for this page.":""),failed.length?"bad":"ok");
   }catch(e){console.error(e);say("Save failed: "+(e&&e.message||e),"bad")}
   syncBtns();
 };
