@@ -52,6 +52,7 @@ label.s{font-size:12px;color:var(--mute);display:flex;align-items:center;gap:6px
   <button id="redo" disabled>Redo</button>
   <button id="dup" disabled>Duplicate box</button>
   <button id="allp" disabled title="Copy the selected box to the same place on every page">Copy to all pages</button>
+  <label class="s" title="One box shown at the same position and size on every page. Works on the selected box; with nothing selected it sets the default for new boxes."><input type="checkbox" id="allon"> Apply to all pages</label>
   <button id="del" disabled>Delete box</button>
   <button id="clr" disabled>Clear page boxes</button>
   <span class="sp"></span>
@@ -64,7 +65,7 @@ label.s{font-size:12px;color:var(--mute);display:flex;align-items:center;gap:6px
 <div id="stage"><div id="drop">Open a PDF (or drop it here), then drag on any page to draw a white box.</div></div>
 
 <div class="howto">
-<b>How to use:</b> 1) Open a PDF. 2) Drag on a page to draw a white box; draw as many as you want on any page. 3) Click a box to select it: drag to move, use the blue dots to resize, <b>Delete</b> removes it, arrow keys nudge it (Shift = bigger steps), Ctrl+Z undoes. 4) Press <b>Save PDF</b>. Pages with boxes are flattened into an image with the boxes burned in, so the covered text and pictures cannot be selected or copied. Pages without boxes are kept untouched.
+<b>How to use:</b> 1) Open a PDF. 2) Drag on a page to draw a white box; draw as many as you want on any page. 3) Click a box to select it: drag to move, use the blue dots to resize, <b>Delete</b> removes it, tick <b>Apply to all pages</b> to show the selected box at the same position and size on every page (moving or resizing it on any page moves it everywhere; untick to return it to one page), arrow keys nudge it (Shift = bigger steps), Ctrl+Z undoes. 4) Press <b>Save PDF</b>. Pages with boxes are flattened into an image with the boxes burned in, so the covered text and pictures cannot be selected or copied. Pages without boxes are kept untouched.
 </div>
 </main>
 
@@ -76,7 +77,7 @@ label.s{font-size:12px;color:var(--mute);display:flex;align-items:center;gap:6px
 const $=id=>document.getElementById(id);
 const WORKER="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js";
 let pdf=null, srcBytes=null, fileName="document.pdf", pages=[]; // pages[i]={el,canvas,w,h,page}
-let boxes=[], sel=null, uid=1, zoom=1, undoS=[], redoS=[], renderTok=0;
+let newAll=false, boxes=[], sel=null, uid=1, zoom=1, undoS=[], redoS=[], renderTok=0;
 
 function say(t,c){const m=$("msg");m.textContent=t||"";m.className=c||""}
 function snap(){return JSON.stringify({boxes,sel})}
@@ -86,6 +87,7 @@ function syncBtns(){
   const has=!!pdf;
   $("undo").disabled=!undoS.length;$("redo").disabled=!redoS.length;
   $("dup").disabled=$("del").disabled=$("allp").disabled=sel==null;
+  const sb=boxes.find(x=>x.id===sel);if(sb)$("allon").checked=!!sb.all;
   $("clr").disabled=!boxes.length;$("save").disabled=!has;
 }
 $("undo").onclick=()=>{if(!undoS.length)return;redoS.push(snap());restore(undoS.pop())};
@@ -141,16 +143,17 @@ async function buildPages(){
 /* ---- boxes ---- */
 function redrawBoxes(){
   pages.forEach(p=>{p.el.querySelectorAll(".box").forEach(n=>n.remove())});
-  boxes.forEach(b=>{const p=pages[b.page];if(!p)return;p.el.appendChild(boxEl(b))});
+  boxes.forEach(b=>{if(b.all)pages.forEach(p=>p.el.appendChild(boxEl(b,p)));else{const p=pages[b.page];if(p)p.el.appendChild(boxEl(b,p))}});
   syncBtns();
 }
-function boxEl(b){
+function boxEl(b,p){
   const d=document.createElement("div");d.className="box"+(b.id===sel?" sel":"");d.dataset.id=b.id;
   place(d,b);
   ["nw","n","ne","w","e","sw","s","se"].forEach(k=>{const h=document.createElement("div");h.className="h "+k;h.dataset.k=k;d.appendChild(h)});
-  d.addEventListener("pointerdown",ev=>startDrag(ev,b,d));
+  d.addEventListener("pointerdown",ev=>startDrag(ev,b,d,p));
   return d;
 }
+function placeAll(b){document.querySelectorAll('.box[data-id="'+b.id+'"]').forEach(d=>place(d,b))}
 function place(d,b){d.style.left=b.x*zoom+"px";d.style.top=b.y*zoom+"px";d.style.width=b.w*zoom+"px";d.style.height=b.h*zoom+"px"}
 function select(id){sel=id;document.querySelectorAll(".box").forEach(n=>n.classList.toggle("sel",+n.dataset.id===id));syncBtns()}
 function clamp(b,p){
@@ -170,7 +173,7 @@ function attachDraw(p){
       const c=pt(e,p);
       if(!started){if(Math.abs(c.x-s.x)*zoom<4&&Math.abs(c.y-s.y)*zoom<4)return;
         started=true;pushUndo();b={id:uid++,page:p.idx,x:s.x,y:s.y,w:1,h:1};boxes.push(b);sel=b.id;
-        const d=boxEl(b);p.el.appendChild(d);b.el=d;select(b.id)}
+        if(newAll)b.all=true;const d=boxEl(b,p);p.el.appendChild(d);b.el=d;select(b.id)}
       const x1=Math.max(0,Math.min(s.x,c.x)),y1=Math.max(0,Math.min(s.y,c.y));
       const x2=Math.min(p.w,Math.max(s.x,c.x)),y2=Math.min(p.h,Math.max(s.y,c.y));
       b.x=x1;b.y=y1;b.w=Math.max(1,x2-x1);b.h=Math.max(1,y2-y1);place(b.el,b);
@@ -182,10 +185,10 @@ function attachDraw(p){
   });
 }
 
-function startDrag(ev,b,d){
+function startDrag(ev,b,d,p){
   if(ev.button>0)return;
   ev.preventDefault();ev.stopPropagation();
-  const p=pages[b.page];const k=ev.target.dataset&&ev.target.dataset.k;
+  p=p||pages[b.page];const k=ev.target.dataset&&ev.target.dataset.k;
   select(b.id);
   const s=pt(ev,p),o={x:b.x,y:b.y,w:b.w,h:b.h};let moved=false;
   d.setPointerCapture(ev.pointerId);
@@ -201,7 +204,7 @@ function startDrag(ev,b,d){
       if(k.includes("s"))y2=Math.max(o.y+o.h+dy,y1+4);
       b.x=Math.max(0,x1);b.y=Math.max(0,y1);b.w=Math.min(p.w,x2)-b.x;b.h=Math.min(p.h,y2)-b.y;
     }
-    place(d,b);
+    placeAll(b);
   };
   const up=()=>{d.removeEventListener("pointermove",mv);d.removeEventListener("pointerup",up);d.removeEventListener("pointercancel",up)};
   d.addEventListener("pointermove",mv);d.addEventListener("pointerup",up);d.addEventListener("pointercancel",up);
@@ -209,16 +212,21 @@ function startDrag(ev,b,d){
 
 function delSel(){if(sel==null)return;pushUndo();boxes=boxes.filter(b=>b.id!==sel);sel=null;redrawBoxes()}
 $("del").onclick=delSel;
-$("dup").onclick=()=>{const b=boxes.find(x=>x.id===sel);if(!b)return;pushUndo();const n={...b,id:uid++,x:b.x+12,y:b.y+12};clamp(n,pages[n.page]);boxes.push(n);sel=n.id;redrawBoxes()};
+$("dup").onclick=()=>{const b=boxes.find(x=>x.id===sel);if(!b)return;pushUndo();const n={...b,id:uid++,x:b.x+12,y:b.y+12};delete n.el;clamp(n,pages[n.page]);boxes.push(n);sel=n.id;redrawBoxes()};
 $("allp").onclick=()=>{const b=boxes.find(x=>x.id===sel);if(!b)return;pushUndo();
   pages.forEach(p=>{if(p.idx===b.page)return;
     if(boxes.some(o=>o.page===p.idx&&Math.abs(o.x-b.x)<.5&&Math.abs(o.y-b.y)<.5&&Math.abs(o.w-b.w)<.5&&Math.abs(o.h-b.h)<.5))return;
-    const n={...b,id:uid++,page:p.idx};clamp(n,p);boxes.push(n)});
+    const n={...b,id:uid++,page:p.idx,all:false};clamp(n,p);boxes.push(n)});
   redrawBoxes();say("Box copied to every page.","ok")};
+$("allon").onchange=()=>{
+  const b=boxes.find(x=>x.id===sel),v=$("allon").checked;
+  if(!b){newAll=v;say(v?"New boxes will apply to all pages.":"New boxes apply to one page.","ok");return}
+  pushUndo();b.all=v;redrawBoxes();
+  say(v?"This box now applies to all pages (same position and size). Move or resize it on any page.":"This box applies to its own page only.","ok")};
 $("clr").onclick=()=>{
   const b=boxes.find(x=>x.id===sel);let pg=b?b.page:null;
   if(pg==null){const vis=pages.find(p=>p.el.getBoundingClientRect().bottom>$("stage").getBoundingClientRect().top+40);pg=vis?vis.idx:0}
-  pushUndo();boxes=boxes.filter(x=>x.page!==pg);sel=null;redrawBoxes();say("Boxes on page "+(pg+1)+" cleared.","ok")};
+  pushUndo();boxes=boxes.filter(x=>x.page!==pg||x.all);sel=null;redrawBoxes();say("Boxes on page "+(pg+1)+" cleared (boxes applied to all pages stay; select one and press Delete).","ok")};
 
 document.addEventListener("keydown",e=>{
   if(/INPUT|SELECT|TEXTAREA/.test((e.target||{}).tagName))return;
@@ -227,14 +235,13 @@ document.addEventListener("keydown",e=>{
   if(sel==null)return;
   if(e.key==="Delete"||e.key==="Backspace"){e.preventDefault();delSel();return}
   const st=e.shiftKey?10:1,m={ArrowLeft:[-st,0],ArrowRight:[st,0],ArrowUp:[0,-st],ArrowDown:[0,st]}[e.key];
-  if(m){e.preventDefault();const b=boxes.find(x=>x.id===sel);b.x+=m[0];b.y+=m[1];clamp(b,pages[b.page]);
-    const d=document.querySelector('.box[data-id="'+b.id+'"]');if(d)place(d,b)}
+  if(m){e.preventDefault();const b=boxes.find(x=>x.id===sel);b.x+=m[0];b.y+=m[1];clamp(b,pages[b.page]);placeAll(b)}
 });
 
 /* ---- export ---- */
 $("save").onclick=async()=>{
   if(!pdf)return;
-  const withBoxes=[...new Set(boxes.map(b=>b.page))];
+  const withBoxes=boxes.some(b=>b.all)?pages.map(p=>p.idx):[...new Set(boxes.map(b=>b.page))];
   if(!withBoxes.length&&!confirm("No white boxes drawn. Save an unchanged copy?"))return;
   const dpi=parseInt($("dpi").value,10),fmt=$("fmt").value;
   $("save").disabled=true;
@@ -243,7 +250,7 @@ $("save").onclick=async()=>{
     const src=await PDFLib.PDFDocument.load(srcBytes,{ignoreEncryption:true});
     for(let i=0;i<pdf.numPages;i++){
       say("Saving page "+(i+1)+" of "+pdf.numPages+" ...");
-      const bs=boxes.filter(b=>b.page===i);
+      const bs=boxes.filter(b=>b.all||b.page===i);
       if(!bs.length){const [cp]=await out.copyPages(src,[i]);out.addPage(cp);continue}
       const page=await pdf.getPage(i+1),sc=dpi/72,vp=page.getViewport({scale:sc});
       const cv=document.createElement("canvas");cv.width=Math.round(vp.width);cv.height=Math.round(vp.height);
