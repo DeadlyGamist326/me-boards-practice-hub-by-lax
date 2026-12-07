@@ -65,6 +65,7 @@ label.s{font-size:12px;color:var(--mute);display:flex;align-items:center;gap:6px
 </div>
 <p id="msg"></p>
 <p id="extras" class="howto" style="display:none"></p>
+<div id="outs" class="howto" style="display:none"></div>
 <div id="stage"><div id="drop">Open a PDF (or drop it here), then drag on any page to draw a white box.</div></div>
 
 <div class="howto">
@@ -288,9 +289,13 @@ async function coverDoc(pdfDoc,bytes,dpi,fmt,label){
 }
 function download(data,name){
   const url=URL.createObjectURL(new Blob([data],{type:"application/pdf"}));
-  const a=document.createElement("a");a.href=url;a.download=name.replace(/\.pdf$/i,"")+" (covered).pdf";
-  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),10000);
-  return a.download;
+  const fn=name.replace(/\.pdf$/i,"")+" (covered).pdf";
+  const a=document.createElement("a");a.href=url;a.download=fn;
+  document.body.appendChild(a);a.click();a.remove();
+  // keep a per-file link so any file the browser blocked can be downloaded by hand
+  const o=$("outs");o.style.display="";
+  const l=document.createElement("a");l.href=url;l.download=fn;l.textContent="Download "+fn;l.style.cssText="display:block;margin:2px 0";o.appendChild(l);
+  return fn;
 }
 $("save").onclick=async()=>{
   if(!pdf)return;
@@ -298,6 +303,7 @@ $("save").onclick=async()=>{
   const dpi=parseInt($("dpi").value,10),fmt=$("fmt").value;
   $("save").disabled=true;
   const done=[],failed=[];
+  $("outs").innerHTML="";$("outs").style.display="none";
   try{
     const total=1+extras.length,pre=t=>(total>1?t:"");
     const data=await coverDoc(pdf,srcBytes,dpi,fmt,pre("1/"+total+" "+fileName+": ")+"Saving ");
@@ -307,11 +313,11 @@ $("save").onclick=async()=>{
       try{
         const d=await pdfjsLib.getDocument({data:x.bytes.slice()}).promise;
         const o=await coverDoc(d,x.bytes,dpi,fmt,(k+2)+"/"+total+" "+x.name+": Saving ");
-        await new Promise(r=>setTimeout(r,400));
+        await new Promise(r=>setTimeout(r,800));
         done.push(download(o,x.name));
       }catch(err){console.error(err);failed.push(x.name)}
     }
-    say("Saved "+done.length+" file"+(done.length===1?"":"s")+": "+done.join(", ")+"."+(failed.length?" Failed: "+failed.join(", ")+".":"")+(done.length>1?" If your browser blocks multiple downloads, allow them for this page.":""),failed.length?"bad":"ok");
+    say("Saved "+done.length+" file"+(done.length===1?"":"s")+": "+done.join(", ")+"."+(failed.length?" Failed: "+failed.join(", ")+".":"")+(done.length>1?" Each PDF is a separate file. If your browser blocked any of them, use the Download links below.":""),failed.length?"bad":"ok");
   }catch(e){console.error(e);say("Save failed: "+(e&&e.message||e),"bad")}
   syncBtns();
 };
