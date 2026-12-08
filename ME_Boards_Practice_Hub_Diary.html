@@ -290,6 +290,16 @@
 
 <script>
 const entries = {
+  "2026-12-08": {
+    stamp: "v1.4.19.89",
+    title: "Math Refresher Set 1 and Math Terms Set 1; Quick Access order Math, PPE, MD",
+    body: [
+      "v1.4.19.89 (LAX 2026-12-08): Quick Access under AERC REFRESHER PHASE is now Math Set 1 to 6, PPE Set 1 to 8, MD Set 1 to 6 (new `quick-refresher-rows-math` host, `buildRefresherPhase` takes 6 sets for Math and MD, 8 for PPE; also applies to the library panel; the admin red/green status view knows the new host).",
+      "v1.4.19.89: Math Refresher Set 1 built from the two uploaded PDFs 'Refresher Set 1 Math part 01/02' (102 image-only slides, one file split in two; every slide read visually). The deck is Mathematics and Engineering Economics: questions 1 to 45 are computation problems (Math Refresher Set 1, `view-refresher-set-math-1`, `refresherSetMath1Data`, `refresherSetMath1Outline`), questions 46 to 100 are terms (Math Terms Set 1, `view-refresher-terms-math-1`, `refresherTermsMath1Data`, numbering continues from 46). NOTE: unlike the PPE/MD sets (problems 1-30, terms 31+), the split here is 45 problems and 55 terms because the deck itself switches to terms at question 46.",
+      "Solutions follow the professor's method shown in the slides, with the app's unit cancel marks, one boxed step each, and calculator displays on the right rail (`RAILS`). Steps with factorial, ln, log or an integral sign get no display (no glyph); where possible an equivalent typeable step is shown (Problem 8 expands 11!/3!, Problem 2 and 25 evaluate the antiderivative). Disclosures: Problem 4 calculates P551.12 (the slide too), nearest choice B P551.10; Problem 5 takes B (the coefficient of x) as the frequency as in the lecture; Problem 16 gives 0.5245 for choice C (slide 0.525); Problem 20 uses 1 m = 3.281 ft (473.92 ft, choice B 474); Problem 27 gives 282.84, nearest choice C 283; Problem 30 gives 863.04, choice C P863; Problem 40 gives P22,032.51 (slide the same), nearest choice A P22,032.50; Problem 33 gives n = 1.2847, choice A 1.285; Problem 45 uses the slide's substitute-the-choices (SAC) method plus a slope check.",
+      "Verified: script syntax check, jsdom render (45 + 55 questions, filters present, Quick Access rows), and every calculator display re-evaluated against its printed answer.",
+    ]
+  },
   "2026-11-27": {
     stamp: "v1.4.19.78 \u2013 v1.4.19.88",
     title: "MD Refresher Set 1 and MD Terms Set 1; Quick Access: AERC REFRESHER PHASE heading first",
