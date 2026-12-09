@@ -7419,7 +7419,7 @@ buildRefresherPhase("ppe", "quick-refresher-rows");
   try { st = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
   if (!st || typeof st !== "object") st = { "ppe:set:3": 1 };
   // Seeded green marks: each key is added once per browser (a later toggle by LAX is kept).
-  const SEEDS = { "ppe:Handouts Day 1": 1, "ppe:Handouts Day 2": 1, "ppe:Handouts Day 3": 1, "ppe:Handouts Day 4": 1, "ppe:Handouts Day 5": 1, "ppe:Handouts Day 6": 1, "ppe:Handouts Day 7": 1, "ppe:Handouts Day 8": 1, "ppe:Handouts Day 9": 1, "ppe:Handouts Day 10": 1, "ppe:Handouts Day 11": 1 };
+  const SEEDS = { "ppe:Handouts Day 1": 1, "ppe:Handouts Day 2": 1, "ppe:Handouts Day 3": 1, "ppe:Handouts Day 4": 1, "ppe:Handouts Day 5": 1, "ppe:Handouts Day 6": 1, "ppe:Handouts Day 7": 1, "ppe:Handouts Day 8": 1, "ppe:Handouts Day 9": 1, "ppe:Handouts Day 10": 1, "ppe:Handouts Day 11": 1, "md:set:4": 1, "md:terms:4": 1, "md:set:5": 1, "md:terms:5": 1, "md:set:6": 1, "md:terms:6": 1, "math:set:1": 1, "math:terms:1": 1, "math:set:5": 1, "math:terms:5": 1, "math:set:6": 1, "math:terms:6": 1, "ppe:set:8": 1, "ppe:terms:8": 1 };
   let seen = {}; try { seen = JSON.parse(localStorage.getItem(KEY + "Seeds")) || {}; } catch (e) {}
   Object.keys(SEEDS).forEach((k) => { if (!seen[k]) { st[k] = 1; seen[k] = 1; } });
   try { localStorage.setItem(KEY + "Seeds", JSON.stringify(seen)); localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {}
