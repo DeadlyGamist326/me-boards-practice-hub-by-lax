@@ -16,6 +16,9 @@ h1{font-size:22px;margin:0;text-wrap:balance}
 .up{display:inline-block;padding:11px 20px;border-radius:10px;background:var(--acc);color:var(--accfg);font-weight:700;cursor:pointer}
 .up:focus-within{outline:2px solid var(--text);outline-offset:2px}
 .up.off{opacity:.5;pointer-events:none}
+body.dragging .up{outline:3px dashed var(--text);outline-offset:3px}
+#dropveil{position:fixed;inset:0;z-index:50;display:none;align-items:center;justify-content:center;background:color-mix(in srgb,var(--acc) 18%,transparent);border:4px dashed var(--acc);pointer-events:none;font-size:22px;font-weight:700;color:var(--text);text-align:center;padding:20px}
+body.dragging #dropveil{display:flex}
 input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
 .grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
 @media(max-width:760px){.grid{grid-template-columns:minmax(0,1fr)}}
@@ -47,10 +50,11 @@ a.dl{display:inline-block;text-decoration:none;font:600 13px system-ui,sans-seri
 </style>
 </head>
 <body>
+<div id="dropveil">Drop your video here</div>
 <main>
 <div class="top">
   <div><h1>Video Size Compressor</h1><p class="sub">Everything runs in your browser. Your video is never uploaded anywhere.</p></div>
-  <label id="upl" class="up">Choose video<input id="f" type="file" accept="video/*,.mp4,.mov,.mkv,.webm,.m4v"></label>
+  <label id="upl" class="up">Choose video or drop it here<input id="f" type="file" accept="video/*,.mp4,.mov,.mkv,.webm,.m4v"></label>
 </div>
 
 <div id="support" class="msg bad" hidden>This browser does not support the WebCodecs API needed for compression. Please use a recent version of Chrome, Edge, Safari 16.4+ or Firefox 130+.</div>
@@ -166,8 +170,28 @@ function plan() {
 }
 
 // ---- pick file
-$("f").addEventListener("change", async e => {
-  const f = e.target.files[0]; if (!f) return;
+$("f").addEventListener("change", e => { const f = e.target.files[0]; if (f) loadFile(f); });
+
+// ---- drag and drop (whole page)
+{
+  let depth = 0;
+  const hasFiles = e => e.dataTransfer && Array.from(e.dataTransfer.types || []).includes("Files");
+  const blocked = () => $("upl").classList.contains("off");
+  addEventListener("dragenter", e => { if (!hasFiles(e)) return; e.preventDefault(); depth++; if (!blocked()) document.body.classList.add("dragging"); });
+  addEventListener("dragover", e => { if (!hasFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = blocked() ? "none" : "copy"; });
+  addEventListener("dragleave", e => { if (!hasFiles(e)) return; depth = Math.max(0, depth - 1); if (!depth) document.body.classList.remove("dragging"); });
+  addEventListener("drop", e => {
+    if (!hasFiles(e)) return;
+    e.preventDefault(); depth = 0; document.body.classList.remove("dragging");
+    if (blocked()) return;
+    const files = Array.from(e.dataTransfer.files);
+    const f = files.find(x => x.type.startsWith("video/") || /\.(mp4|mov|mkv|webm|m4v)$/i.test(x.name));
+    if (!f) { $("loaderr").textContent = "That file is not a video. Please drop an MP4, MOV, MKV or WebM file."; $("loaderr").hidden = false; return; }
+    loadFile(f);
+  });
+}
+
+async function loadFile(f) {
   reset();
   file = f; meta = null;
   $("loaderr").hidden = true;
@@ -189,7 +213,7 @@ $("f").addEventListener("change", async e => {
     $("loaderr").textContent = "Could not read this video (" + (err.message || err) + "). Try an MP4, MOV, MKV or WebM file.";
     $("loaderr").hidden = false;
   }
-});
+}
 
 function reset() {
   if (outUrl) { URL.revokeObjectURL(outUrl); outUrl = null; }
