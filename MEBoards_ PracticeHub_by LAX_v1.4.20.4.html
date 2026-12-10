@@ -91407,16 +91407,16 @@ const refresherSetPpe6Data = [
         <div class="kw-row"><span class="kw-phrase">"water horsepower"</span><span class="kw-arrow">&rarr;</span><span class="kw-symbol">\\( P_w=\\text{?} \\)</span></div>
       </div>
       <span class="problem-type-tag">Water Power and Pump Efficiency</span>`,
-      `<div class="hint-formula">\\( P_w = Q\\gamma H \\)</div>
-      <p class="hint-note">Water power is the flow times the specific weight of water times the head. Constants: \\(\\gamma\\) = 9.81 kN/m³; 1 gal = 0.003785 m³; 1 m = 3.281 ft; 1 hp = 0.746 kW (1 kN·m/s = 1 kW).</p>`,
-      `<div class="hint-formula">\\( Q=1300\\ \\dfrac{\\text{gal}}{\\text{min}} \\),\\ \\( H=95\\text{ ft} \\)</div>`,
+      `<div class="hint-formula">\\( P_w=\\dfrac{Q(SG)H}{3956} \\)</div>
+      <p class="hint-note">Hydraulic power in hp (Handout): Q in gpm and H in ft. The fluid is water, so SG = 1.</p>`,
+      `<div class="hint-formula">\\( Q=1300\\text{ gpm},\\ H=95\\text{ ft},\\ SG=1 \\)</div>`,
       `<p class="hint-given">Given:</p>
-<div class="formula-grid-3"><div class="formula-block">\\( Q=1300\\ \\dfrac{\\text{gal}}{\\text{min}} \\)</div><div class="formula-block">\\( H=95\\ \\text{ft} \\)</div><div class="formula-block">\\( \\gamma=9.81\\ \\dfrac{\\text{kN}}{\\text{m}^3} \\)</div></div>
-<p class="hint-note">Water power:</p>
-<div class="formula-block">\\( P_w=Q\\gamma H \\)</div>
-<p class="hint-note">Substitute the known values with their units, with every unit conversion inside the formula (1 kN·m/s = 1 kW).</p>
-<div class="calc-pair"><div class="formula-block fb-long">\\( P_w=\\left(1300\\ \\dfrac{\\cancel{\\text{gal}}}{\\cancel{\\text{min}}}\\left(\\dfrac{0.003785\\ \\cancel{\\text{m}^3}}{1\\ \\cancel{\\text{gal}}}\\right)\\left(\\dfrac{1\\ \\cancel{\\text{min}}}{60\\ \\text{s}}\\right)\\right)\\left(9.81\\ \\dfrac{\\text{kN}}{\\cancel{\\text{m}^3}}\\right)\\left(95\\ \\cancel{\\text{ft}}\\left(\\dfrac{1\\ \\text{m}}{3.281\\ \\cancel{\\text{ft}}}\\right)\\right)\\left(\\dfrac{1\\ \\text{hp}}{0.746\\ \\cancel{\\text{kW}}}\\right) \\)</div><div class="calc-side"><div class="calc-box"><div class="calc-lcd" data-expr="1300×0.003785×\\\\frac{1}{60}×9.81×95×\\\\frac{1}{3.281}×\\\\frac{1}{0.746}" data-ans="31.22522242"></div><div class="calc-legend"><span class="calc-how">=</span></div></div></div></div>
-<div class="formula-block">\\( P_w=31.23\\ \\text{hp} \\)</div>
+<div class="formula-grid-3"><div class="formula-block">\\( Q=1300\\ \\text{gpm} \\)</div><div class="formula-block">\\( H=95\\ \\text{ft} \\)</div><div class="formula-block">\\( SG=1 \\)</div></div>
+<p class="hint-note">Hydraulic (water) power in hp, with Q in gpm and H in ft (water, so SG = 1):</p>
+<div class="formula-block">\\( P_w=\\dfrac{Q(SG)H}{3956} \\)</div>
+<p class="hint-note">Substitute the known values with their units.</p>
+<div class="calc-pair"><div class="formula-block fb-long">\\( P_w=\\dfrac{\\left(1300\\ \\cancel{\\text{gpm}}\\right)(1)\\left(95\\ \\cancel{\\text{ft}}\\right)}{3956\\ \\dfrac{\\cancel{\\text{ft}}\\cdot\\cancel{\\text{gpm}}}{\\text{hp}}} \\)</div><div class="calc-side"><div class="calc-box"><div class="calc-lcd" data-expr="\\\\frac{1300×1×95}{3956}" data-ans="31.2184024"></div><div class="calc-legend"><span class="calc-how">=</span></div></div></div></div>
+<div class="formula-block">\\( P_w=31.22\\ \\text{hp} \\)</div>
 <div class="hint-answer">Answer: C. 31.22 hp</div>`
     ] },
   { q: "A pump develops a head of 22 m at 460 rpm. Find the head at 1000 rpm.",
@@ -91493,19 +91493,19 @@ const refresherSetPpe6Data = [
         <div class="kw-row"><span class="kw-phrase">"discharge of 0.22 m³/s"</span><span class="kw-arrow">&rarr;</span><span class="kw-symbol">\\( Q=0.22\\ \\dfrac{\\text{m}^3}{\\text{s}} \\)</span></div>
         <div class="kw-row"><span class="kw-phrase">"55 mm Hg vacuum, 110 mm pipe"</span><span class="kw-arrow">&rarr;</span><span class="kw-symbol">\\( P_s=-55\\text{ mmHg},\\ D_s=110\\text{ mm} \\)</span></div>
         <div class="kw-row"><span class="kw-phrase">"260 kPa, 95 mm pipe"</span><span class="kw-arrow">&rarr;</span><span class="kw-symbol">\\( P_d=260\\text{ kPa},\\ D_d=95\\text{ mm} \\)</span></div>
-        <div class="kw-row"><span class="kw-phrase">"6 m below ... 52 m above"</span><span class="kw-arrow">&rarr;</span><span class="kw-symbol">\\( Z_d+Z_s=52+6=58\\text{ m} \\)</span></div>
+        <div class="kw-row"><span class="kw-phrase">"6 m below ... 52 m above"</span><span class="kw-arrow">&rarr;</span><span class="kw-symbol">\\( Z_d=52\\text{ m},\\ Z_s=-6\\text{ m} \\)</span></div>
         <div class="kw-row"><span class="kw-phrase">"brake power is 270 kW"</span><span class="kw-arrow">&rarr;</span><span class="kw-symbol">\\( BP=270\\text{ kW} \\)</span></div>
         <div class="kw-row"><span class="kw-phrase">"pump efficiency"</span><span class="kw-arrow">&rarr;</span><span class="kw-symbol">\\( e_p=\\text{?} \\)</span></div>
       </div>
       <span class="problem-type-tag">Total Head of the Pump</span>`,
       `<div class="hint-formula">\\( v=\\dfrac{Q}{A} \\)</div>
-      <div class="hint-formula">\\( H = \\dfrac{P_d-P_s}{\\gamma} + \\dfrac{v_d^2-v_s^2}{2g} + \\left(Z_d+Z_s\\right) \\)</div>
+      <div class="hint-formula">\\( H = \\dfrac{P_d-P_s}{\\gamma} + \\dfrac{v_d^2-v_s^2}{2g} + \\left(Z_d-Z_s\\right) \\)</div>
       <div class="hint-formula">\\( P_w=Q\\gamma H \\)</div>
       <div class="hint-formula">\\( e_p=\\dfrac{P_w}{BP} \\)</div>
-      <p class="hint-note">Find the two velocities from the flow, then the total head from the two pressure readings, then the water power, then the efficiency. The source is below the pump centerline, so Z<sub>s</sub> is added; no head loss is given, so &Sigma;h<sub>L</sub> = 0. Constants: \\(\\gamma\\) = 9.81 kN/m³; 760 mmHg = 101.325 kPa.</p>`,
+      <p class="hint-note">Find the two velocities from the flow, then the total head from the two pressure readings, then the water power, then the efficiency. The source is below the pump centerline, so Z<sub>s</sub> is negative (Z<sub>s</sub> = &minus;6 m); no head loss is given, so &Sigma;h<sub>L</sub> = 0. Constants: \\(\\gamma\\) = 9.81 kN/m³; 760 mmHg = 101.325 kPa.</p>`,
       `<div class="hint-formula">\\( Q=0.22\\ \\dfrac{\\text{m}^3}{\\text{s}} \\),\\ \\( P_s=-55\\text{ mmHg} \\),\\ \\( P_d=260\\text{ kPa} \\),\\ \\( BP=270\\text{ kW} \\)</div>`,
       `<p class="hint-given">Given:</p>
-<div class="formula-grid-4"><div class="formula-block">\\( Q=0.22\\ \\dfrac{\\text{m}^3}{\\text{s}} \\)</div><div class="formula-block">\\( P_s=-55\\ \\text{mmHg} \\)</div><div class="formula-block">\\( D_s=110\\ \\text{mm} \\)</div><div class="formula-block">\\( P_d=260\\ \\text{kPa} \\)</div><div class="formula-block">\\( D_d=95\\ \\text{mm} \\)</div><div class="formula-block">\\( Z_d=52\\ \\text{m} \\)</div><div class="formula-block">\\( Z_s=6\\ \\text{m}\\ \\text{(below)} \\)</div><div class="formula-block">\\( BP=270\\ \\text{kW} \\)</div></div>
+<div class="formula-grid-4"><div class="formula-block">\\( Q=0.22\\ \\dfrac{\\text{m}^3}{\\text{s}} \\)</div><div class="formula-block">\\( P_s=-55\\ \\text{mmHg} \\)</div><div class="formula-block">\\( D_s=110\\ \\text{mm} \\)</div><div class="formula-block">\\( P_d=260\\ \\text{kPa} \\)</div><div class="formula-block">\\( D_d=95\\ \\text{mm} \\)</div><div class="formula-block">\\( Z_d=52\\ \\text{m} \\)</div><div class="formula-block">\\( Z_s=-6\\ \\text{m}\\ \\text{(below)} \\)</div><div class="formula-block">\\( BP=270\\ \\text{kW} \\)</div></div>
 <p class="hint-note">Velocity from the flow (the area of the pipe is \\(\\frac{\\pi}{4}D^2\\)). Suction side:</p>
 <div class="formula-block">\\( v_s=\\dfrac{Q}{\\dfrac{\\pi}{4}D_s^2} \\)</div>
 <p class="hint-note">Substitute the known values.</p>
@@ -91516,10 +91516,10 @@ const refresherSetPpe6Data = [
 <p class="hint-note">Substitute the known values.</p>
 <div class="calc-pair"><div class="formula-block fb-long">\\( v_d=\\dfrac{0.22\\ \\dfrac{\\text{m}^3}{\\text{s}}}{\\dfrac{\\pi}{4}\\left(95\\ \\cancel{\\text{mm}}\\left(\\dfrac{1\\ \\text{m}}{1000\\ \\cancel{\\text{mm}}}\\right)\\right)^2} \\)</div><div class="calc-side"><div class="calc-box"><div class="calc-lcd" data-expr="\\\\frac{0.22}{\\\\frac{π}{4}×(95×\\\\frac{1}{1000})^{2}}" data-ans="31.03741827"></div><div class="calc-legend"><span class="calc-how">=</span></div><div class="calc-store">Ans &rarr; STO &rarr; B</div></div></div></div>
 <div class="formula-block">\\( v_d=31.037\\ \\dfrac{\\text{m}}{\\text{s}} \\)</div>
-<p class="hint-note">Total dynamic head (the vacuum reading is negative; the source is below the pump centerline, so Z<sub>s</sub> is added; &Sigma;h<sub>L</sub> = 0):</p>
-<div class="formula-block">\\( H=\\dfrac{P_d-P_s}{\\gamma}+\\dfrac{v_d^2-v_s^2}{2g}+\\left(Z_d+Z_s\\right) \\)</div>
+<p class="hint-note">Total dynamic head (the vacuum reading is negative; the source is below the pump centerline, so Z<sub>s</sub> is negative; &Sigma;h<sub>L</sub> = 0):</p>
+<div class="formula-block">\\( H=\\dfrac{P_d-P_s}{\\gamma}+\\dfrac{v_d^2-v_s^2}{2g}+\\left(Z_d-Z_s\\right) \\)</div>
 <p class="hint-note">Substitute the known values.</p>
-<div class="calc-pair"><div class="formula-block fb-long">\\( H=\\dfrac{260\\ \\dfrac{\\text{kN}}{\\text{m}^2}-\\left(-55\\ \\cancel{\\text{mmHg}}\\left(\\dfrac{101.325\\ \\dfrac{\\text{kN}}{\\text{m}^2}}{760\\ \\cancel{\\text{mmHg}}}\\right)\\right)}{9.81\\ \\dfrac{\\text{kN}}{\\text{m}^3}}+\\dfrac{\\left(31.037^2-23.150^2\\right)\\ \\dfrac{\\text{m}^2}{\\text{s}^2}}{2\\left(9.81\\ \\dfrac{\\text{m}}{\\text{s}^2}\\right)}+\\left(52+6\\right)\\ \\text{m} \\)</div><div class="calc-side"><div class="calc-box"><div class="calc-lcd" data-expr="\\\\frac{260-(\\\\neg55×\\\\frac{101.325}{760})}{9.81}+\\\\frac{B^{2}-A^{2}}{2×9.81}+(52+6)" data-ans="107.0353259"></div><div class="calc-legend"><span class="calc-how">=</span></div><div class="calc-store">Ans &rarr; STO &rarr; C</div></div></div></div>
+<div class="calc-pair"><div class="formula-block fb-long">\\( H=\\dfrac{260\\ \\dfrac{\\text{kN}}{\\text{m}^2}-\\left(-55\\ \\cancel{\\text{mmHg}}\\left(\\dfrac{101.325\\ \\dfrac{\\text{kN}}{\\text{m}^2}}{760\\ \\cancel{\\text{mmHg}}}\\right)\\right)}{9.81\\ \\dfrac{\\text{kN}}{\\text{m}^3}}+\\dfrac{\\left(31.037^2-23.150^2\\right)\\ \\dfrac{\\text{m}^2}{\\text{s}^2}}{2\\left(9.81\\ \\dfrac{\\text{m}}{\\text{s}^2}\\right)}+\\left(52-\\left(-6\\right)\\right)\\ \\text{m} \\)</div><div class="calc-side"><div class="calc-box"><div class="calc-lcd" data-expr="\\\\frac{260-(\\\\neg55×\\\\frac{101.325}{760})}{9.81}+\\\\frac{B^{2}-A^{2}}{2×9.81}+(52-(\\\\neg6))" data-ans="107.0353259"></div><div class="calc-legend"><span class="calc-how">=</span></div><div class="calc-store">Ans &rarr; STO &rarr; C</div></div></div></div>
 <div class="formula-block">\\( H=107.04\\ \\text{m} \\)</div>
 <p class="hint-note">Water power:</p><div class="formula-block">\\( P_w=Q\\gamma H \\)</div><p class="hint-note">Substitute the known values (1 kN·m/s = 1 kW).</p><div class="calc-pair"><div class="formula-block fb-long">\\( P_w=\\left(0.22\\ \\dfrac{\\text{m}^3}{\\text{s}}\\right)\\left(9.81\\ \\dfrac{\\text{kN}}{\\text{m}^3}\\right)\\left(107.04\\ \\text{m}\\right) \\)</div><div class="calc-side"><div class="calc-box"><div class="calc-lcd" data-expr="0.22×9.81×C" data-ans="231.0036404"></div><div class="calc-legend"><span class="calc-how">=</span></div><div class="calc-store">Ans &rarr; STO &rarr; D</div></div></div></div>
 <div class="formula-block">\\( P_w=231.00\\ \\text{kW} \\)</div><p class="hint-note">Pump efficiency:</p><div class="formula-block">\\( e_p=\\dfrac{P_w}{BP} \\)</div><p class="hint-note">Substitute the known values and express the result in percent.</p><div class="calc-pair"><div class="formula-block fb-long">\\( e_p=\\dfrac{231.00\\ \\text{kW}}{270\\ \\text{kW}}\\times 100\\% \\)</div><div class="calc-side"><div class="calc-box"><div class="calc-lcd" data-expr="\\\\frac{D}{270}×100" data-ans="85.5569038"></div><div class="calc-legend"><span class="calc-how">=</span></div></div></div></div>
@@ -91585,35 +91585,35 @@ const refresherSetPpe6Data = [
         <div class="kw-row"><span class="kw-phrase">"total energy cost"</span><span class="kw-arrow">&rarr;</span><span class="kw-symbol">\\( c=\\text{?} \\)</span></div>
       </div>
       <span class="problem-type-tag">Pump Energy Cost</span>`,
-      `<div class="hint-formula">\\( V=LWD \\)</div>
-      <div class="hint-formula">\\( E_w=\\gamma VH \\)</div>
-      <div class="hint-formula">\\( e_o=\\dfrac{E_w}{E_{in}} \\)</div>
+      `<div class="hint-formula">\\( Q=\\dfrac{V}{t} \\)</div>
+      <div class="hint-formula">\\( P_w=Q\\gamma H \\)</div>
+      <div class="hint-formula">\\( e_o=\\dfrac{P_w}{P_c} \\)</div>
       <div class="hint-formula">\\( c=\\left(P_ct\\right)\\left(E_c\\right) \\)</div>
-      <p class="hint-note">Water power is Q\\(\\gamma\\)H and Q times the filling time is the volume, so the useful energy is \\(\\gamma\\)Vh. The overall efficiency is e<sub>o</sub> = e<sub>p</sub>e<sub>m</sub>. Constants: \\(\\gamma\\) = 9.81 kN/m³; 1 kWh = 3600 kJ.</p>`,
-      `<div class="hint-formula">\\( V=12\\times 20\\times 2.5\\text{ m}^3 \\),\\ \\( H=45\\text{ m} \\),\\ \\( e_o=0.60 \\),\\ \\( E_c=0.50\\text{ ₱/kWh} \\)</div>`,
+      <p class="hint-note">The time of filling is not given, so assume 1 hr of operation (as in the professor's solution): the flow is the volume of the pool over that time. The overall efficiency is e<sub>o</sub> = P<sub>w</sub>/P<sub>c</sub>, the electrical power input. Constants: \\(\\gamma\\) = 9.81 kN/m³; 1 hr = 3600 s.</p>`,
+      `<div class="hint-formula">\\( V=12\\times 20\\times 2.5\\text{ m}^3,\\ t=1\\text{ hr (assumed)},\\ H=45\\text{ m},\\ e_o=0.60,\\ E_c=0.50\\ \\text{₱/kWh} \\)</div>`,
       `<p class="hint-given">Given:</p>
-<div class="formula-grid-4"><div class="formula-block">\\( L=12\\ \\text{m} \\)</div><div class="formula-block">\\( W=20\\ \\text{m} \\)</div><div class="formula-block">\\( D=2.5\\ \\text{m} \\)</div><div class="formula-block">\\( H=45\\ \\text{m} \\)</div><div class="formula-block">\\( e_o=0.60 \\)</div><div class="formula-block">\\( E_c=0.50\\ \\dfrac{\\text{₱}}{\\text{kWh}} \\)</div></div>
-<p class="hint-note">Volume of water in the pool:</p>
-<div class="formula-block">\\( V=LWD \\)</div>
+<div class="formula-grid-4"><div class="formula-block">\\( L=12\\ \\text{m} \\)</div><div class="formula-block">\\( W=20\\ \\text{m} \\)</div><div class="formula-block">\\( D=2.5\\ \\text{m} \\)</div><div class="formula-block">\\( H=45\\ \\text{m} \\)</div><div class="formula-block">\\( e_o=0.60 \\)</div><div class="formula-block">\\( E_c=0.50\\ \\dfrac{\\text{₱}}{\\text{kWh}} \\)</div><div class="formula-block">\\( t=1\\ \\text{hr (assumed)} \\)</div></div>
+<p class="hint-note">Flow rate of the water filling the pool (volume over the assumed 1 hr, with the conversion inside the formula):</p>
+<div class="formula-block">\\( Q=\\dfrac{LWD}{t} \\)</div>
 <p class="hint-note">Substitute the known values.</p>
-<div class="calc-pair"><div class="formula-block">\\( V=\\left(12\\ \\text{m}\\right)\\left(20\\ \\text{m}\\right)\\left(2.5\\ \\text{m}\\right) \\)</div><div class="calc-side"><div class="calc-box"><div class="calc-lcd" data-expr="12×20×2.5" data-ans="600"></div><div class="calc-legend"><span class="calc-how">=</span></div></div></div></div>
-<div class="formula-block">\\( V=600\\ \\text{m}^3 \\)</div>
-<p class="hint-note">Useful (water) energy delivered by the pump:</p>
-<div class="formula-block">\\( E_w=\\gamma VH \\)</div>
+<div class="calc-pair"><div class="formula-block fb-long">\\( Q=\\dfrac{\\left(12\\ \\text{m}\\right)\\left(20\\ \\text{m}\\right)\\left(2.5\\ \\text{m}\\right)}{1\\ \\cancel{\\text{hr}}\\left(\\dfrac{3600\\ \\text{s}}{1\\ \\cancel{\\text{hr}}}\\right)} \\)</div><div class="calc-side"><div class="calc-box"><div class="calc-lcd" data-expr="\\\\frac{12×20×2.5}{1×3600}" data-ans="0.1666666667"></div><div class="calc-legend"><span class="calc-how">=</span></div><div class="calc-store">Ans &rarr; STO &rarr; A</div></div></div></div>
+<div class="formula-block">\\( Q=0.1667\\ \\dfrac{\\text{m}^3}{\\text{s}} \\)</div>
+<p class="hint-note">Water power (1 kN·m/s = 1 kW):</p>
+<div class="formula-block">\\( P_w=Q\\gamma H \\)</div>
 <p class="hint-note">Substitute the known values.</p>
-<div class="calc-pair"><div class="formula-block">\\( E_w=\\left(9.81\\ \\dfrac{\\text{kN}}{\\cancel{\\text{m}^3}}\\right)\\left(600\\ \\cancel{\\text{m}^3}\\right)\\left(45\\ \\text{m}\\right) \\)</div><div class="calc-side"><div class="calc-box"><div class="calc-lcd" data-expr="9.81×600×45" data-ans="264870"></div><div class="calc-legend"><span class="calc-how">=</span></div></div></div></div>
-<div class="formula-block">\\( E_w=264870\\ \\text{kN}\\cdot\\text{m}=264870\\ \\text{kJ} \\)</div>
-<p class="hint-note">Overall efficiency, with the input energy in kWh (3600 kJ = 1 kWh):</p>
-<div class="formula-block">\\( e_o=\\dfrac{E_w}{E_{in}} \\)</div>
-<p class="hint-note">Substitute the known values and solve for E<sub>in</sub>.</p>
-<div class="calc-pair"><div class="formula-block fb-long">\\( 0.60=\\dfrac{264870\\ \\cancel{\\text{kJ}}}{E_{in}\\ \\text{kWh}\\left(\\dfrac{3600\\ \\cancel{\\text{kJ}}}{1\\ \\text{kWh}}\\right)} \\)</div><div class="calc-side"><div class="calc-box"><div class="calc-lcd" data-expr="0.6=\\\\frac{264870}{X×3600}" data-ans="X=122.625"></div><div class="calc-legend"><span class="calc-how">Shift + Solve</span></div></div></div></div>
-<div class="formula-block">\\( E_{in}=122.625\\ \\text{kWh} \\)</div>
-<p class="hint-note">Cost of the electricity (P<sub>c</sub>t is the electrical energy E<sub>in</sub> in kWh):</p>
+<div class="calc-pair"><div class="formula-block fb-long">\\( P_w=\\left(0.1667\\ \\dfrac{\\text{m}^3}{\\text{s}}\\right)\\left(9.81\\ \\dfrac{\\text{kN}}{\\text{m}^3}\\right)\\left(45\\ \\text{m}\\right) \\)</div><div class="calc-side"><div class="calc-box"><div class="calc-lcd" data-expr="A×9.81×45" data-ans="73.575"></div><div class="calc-legend"><span class="calc-how">=</span></div></div></div></div>
+<div class="formula-block">\\( P_w=73.575\\ \\text{kW} \\)</div>
+<p class="hint-note">Overall efficiency (the electrical power input is the unknown):</p>
+<div class="formula-block">\\( e_o=\\dfrac{P_w}{P_c} \\)</div>
+<p class="hint-note">Substitute the known values and solve for P<sub>c</sub>.</p>
+<div class="calc-pair"><div class="formula-block fb-long">\\( 0.60=\\dfrac{73.575\\ \\text{kW}}{P_c\\ \\text{kW}} \\)</div><div class="calc-side"><div class="calc-box"><div class="calc-lcd" data-expr="0.6=\\\\frac{73.575}{X}" data-ans="X=122.625"></div><div class="calc-legend"><span class="calc-how">Shift + Solve</span></div></div></div></div>
+<div class="formula-block">\\( P_c=122.625\\ \\text{kW} \\)</div>
+<p class="hint-note">Cost of the electricity for the assumed 1 hr (energy = P<sub>c</sub> t):</p>
 <div class="formula-block">\\( c=\\left(P_ct\\right)\\left(E_c\\right) \\)</div>
 <p class="hint-note">Substitute the known values.</p>
-<div class="calc-pair"><div class="formula-block">\\( c=\\left(122.625\\ \\cancel{\\text{kWh}}\\right)\\left(0.50\\ \\dfrac{\\text{₱}}{\\cancel{\\text{kWh}}}\\right) \\)</div><div class="calc-side"><div class="calc-box"><div class="calc-lcd" data-expr="122.625×0.5" data-ans="61.3125"></div><div class="calc-legend"><span class="calc-how">=</span></div></div></div></div>
+<div class="calc-pair"><div class="formula-block fb-long">\\( c=\\left(122.625\\ \\cancel{\\text{kW}}\\right)\\left(1\\ \\cancel{\\text{hr}}\\right)\\left(0.50\\ \\dfrac{\\text{₱}}{\\cancel{\\text{kW}}\\cdot\\cancel{\\text{hr}}}\\right) \\)</div><div class="calc-side"><div class="calc-box"><div class="calc-lcd" data-expr="122.625×1×0.5" data-ans="61.3125"></div><div class="calc-legend"><span class="calc-how">=</span></div></div></div></div>
 <div class="formula-block">\\( c=\\text{₱}61.31 \\)</div>
-<p class="hint-note">The exact cost is ₱61.31; the printed choice B (₱61.30) is the nearest, a rounding difference.</p>
+<p class="hint-note">The exact cost is ₱61.31 (the professor rounds P<sub>c</sub> to 122.63 kW and gets ₱61.30); the printed choice B (₱61.30) is the nearest.</p>
 <div class="hint-answer">Answer: B. ₱61.30</div>`
     ] },
   { q: ["A pump delivers 5 ", { frac: ["  m³  ", "min"] }, " of water from 120 kPa inlet pressure to 320 kPa outlet pressure. Inlet pipe = 0.18 m, outlet pipe = 0.14 m, both at same elevation. Water density = 998 ", { frac: ["kg", "m³"] }, ". Compute pump work in kW."],
@@ -91703,28 +91703,29 @@ const refresherSetPpe6Data = [
         <div class="kw-row"><span class="kw-phrase">"required motor horsepower"</span><span class="kw-arrow">&rarr;</span><span class="kw-symbol">\\( BP=\\text{?} \\)</span></div>
       </div>
       <span class="problem-type-tag">Combined Pump-Motor Efficiency</span>`,
-      `<div class="hint-formula">\\( P_w=Q\\gamma H \\)</div>
-      <div class="hint-formula">\\( e_o=\\dfrac{P_w}{P_c} \\)</div>
-      <div class="hint-formula">\\( e_m=\\dfrac{BP}{P_c} \\)</div>
-      <p class="hint-note">The liquid specific weight is SG × 9.81 kN/m³. The overall efficiency gives the motor input power; the motor efficiency then gives the motor output (brake) horsepower. Constants: 1 gal = 0.003785 m³; 1 m = 3.281 ft; 1 hp = 0.746 kW.</p>`,
-      `<div class="hint-formula">\\( Q=4000\\text{ gpm} \\),\\ \\( SG=0.85 \\),\\ \\( H=120\\text{ ft} \\),\\ \\( e_o=0.65 \\),\\ \\( e_m=0.90 \\)</div>`,
+      `<div class="hint-formula">\\( P_w=\\dfrac{Q(SG)H}{3956} \\)</div>
+      <div class="hint-formula">\\( e_o=e_m\\,e_p \\)</div>
+      <div class="hint-formula">\\( e_p=\\dfrac{P_w}{BP} \\)</div>
+      <p class="hint-note">Water power in hp with Q in gpm and H in ft (the specific gravity is given). The overall efficiency is the product of the motor and pump efficiencies, so the pump efficiency follows from it, and the pump efficiency gives the brake power, which is the motor output (motor horsepower).</p>`,
+      `<div class="hint-formula">\\( Q=4000\\text{ gpm},\\ SG=0.85,\\ H=120\\text{ ft},\\ e_o=0.65,\\ e_m=0.90 \\)</div>`,
       `<p class="hint-given">Given:</p>
-<div class="formula-grid-3"><div class="formula-block">\\( Q=4000\\ \\dfrac{\\text{gal}}{\\text{min}} \\)</div><div class="formula-block">\\( SG=0.85 \\)</div><div class="formula-block">\\( H=120\\ \\text{ft} \\)</div><div class="formula-block">\\( e_o=0.65 \\)</div><div class="formula-block">\\( e_m=0.90 \\)</div></div>
-<p class="hint-note">Water power (specific weight of the liquid = SG times that of water):</p>
-<div class="formula-block">\\( P_w=Q\\gamma H \\)</div>
-<p class="hint-note">Substitute the known values with their units, conversions inside (1 kN·m/s = 1 kW).</p>
-<div class="calc-pair"><div class="formula-block fb-long">\\( P_w=\\left(4000\\ \\dfrac{\\cancel{\\text{gal}}}{\\cancel{\\text{min}}}\\left(\\dfrac{0.003785\\ \\cancel{\\text{m}^3}}{1\\ \\cancel{\\text{gal}}}\\right)\\left(\\dfrac{1\\ \\cancel{\\text{min}}}{60\\ \\text{s}}\\right)\\right)\\left(0.85\\left(9.81\\ \\dfrac{\\text{kN}}{\\cancel{\\text{m}^3}}\\right)\\right)\\left(120\\ \\cancel{\\text{ft}}\\left(\\dfrac{1\\ \\text{m}}{3.281\\ \\cancel{\\text{ft}}}\\right)\\right)\\left(\\dfrac{1\\ \\text{hp}}{0.746\\ \\cancel{\\text{kW}}}\\right) \\)</div><div class="calc-side"><div class="calc-box"><div class="calc-lcd" data-expr="4000×0.003785×\\\\frac{1}{60}×0.85×9.81×120×\\\\frac{1}{3.281}×\\\\frac{1}{0.746}" data-ans="103.1570101"></div><div class="calc-legend"><span class="calc-how">=</span></div><div class="calc-store">Ans &rarr; STO &rarr; A</div></div></div></div>
-<div class="formula-block">\\( P_w=103.16\\ \\text{hp} \\)</div>
-<p class="hint-note">Overall efficiency (motor input power unknown):</p>
-<div class="formula-block">\\( e_o=\\dfrac{P_w}{P_c} \\)</div>
-<p class="hint-note">Substitute the known values and solve for P<sub>c</sub>.</p>
-<div class="calc-pair"><div class="formula-block fb-long">\\( 0.65=\\dfrac{103.16\\ \\text{hp}}{P_c\\ \\text{hp}} \\)</div><div class="calc-side"><div class="calc-box"><div class="calc-lcd" data-expr="0.65=\\\\frac{A}{X}" data-ans="X=158.7030925"></div><div class="calc-legend"><span class="calc-how">Shift + Solve</span></div><div class="calc-store">Ans &rarr; STO &rarr; B</div></div></div></div>
-<div class="formula-block">\\( P_c=158.70\\ \\text{hp} \\)</div>
-<p class="hint-note">Motor efficiency (motor output = brake power):</p>
-<div class="formula-block">\\( e_m=\\dfrac{BP}{P_c} \\)</div>
+<div class="formula-grid-3"><div class="formula-block">\\( Q=4000\\ \\text{gpm} \\)</div><div class="formula-block">\\( SG=0.85 \\)</div><div class="formula-block">\\( H=120\\ \\text{ft} \\)</div><div class="formula-block">\\( e_o=0.65 \\)</div><div class="formula-block">\\( e_m=0.90 \\)</div></div>
+<p class="hint-note">Overall efficiency is the product of the motor and pump efficiencies:</p>
+<div class="formula-block">\\( e_o=e_m\\,e_p \\)</div>
+<p class="hint-note">Substitute the known values and solve for e<sub>p</sub>.</p>
+<div class="calc-pair"><div class="formula-block">\\( 0.65=\\left(0.90\\right)e_p \\)</div><div class="calc-side"><div class="calc-box"><div class="calc-lcd" data-expr="0.65=0.9×X" data-ans="X=0.7222222222"></div><div class="calc-legend"><span class="calc-how">Shift + Solve</span></div><div class="calc-store">Ans &rarr; STO &rarr; A</div></div></div></div>
+<div class="formula-block">\\( e_p=0.7222 \\)</div>
+<p class="hint-note">Water power in hp (Q in gpm, H in ft):</p>
+<div class="formula-block">\\( P_w=\\dfrac{Q(SG)H}{3956} \\)</div>
+<p class="hint-note">Substitute the known values with their units.</p>
+<div class="calc-pair"><div class="formula-block fb-long">\\( P_w=\\dfrac{\\left(4000\\ \\cancel{\\text{gpm}}\\right)(0.85)\\left(120\\ \\cancel{\\text{ft}}\\right)}{3956\\ \\dfrac{\\cancel{\\text{ft}}\\cdot\\cancel{\\text{gpm}}}{\\text{hp}}} \\)</div><div class="calc-side"><div class="calc-box"><div class="calc-lcd" data-expr="\\\\frac{4000×0.85×120}{3956}" data-ans="103.1344793"></div><div class="calc-legend"><span class="calc-how">=</span></div><div class="calc-store">Ans &rarr; STO &rarr; B</div></div></div></div>
+<div class="formula-block">\\( P_w=103.13\\ \\text{hp} \\)</div>
+<p class="hint-note">Pump efficiency (the brake power, the motor output, is the unknown):</p>
+<div class="formula-block">\\( e_p=\\dfrac{P_w}{BP} \\)</div>
 <p class="hint-note">Substitute the known values and solve for BP.</p>
-<div class="calc-pair"><div class="formula-block fb-long">\\( 0.90=\\dfrac{BP\\ \\text{hp}}{158.70\\ \\text{hp}} \\)</div><div class="calc-side"><div class="calc-box"><div class="calc-lcd" data-expr="0.9=\\\\frac{X}{B}" data-ans="X=142.8327832"></div><div class="calc-legend"><span class="calc-how">Shift + Solve</span></div></div></div></div>
+<div class="calc-pair"><div class="formula-block fb-long">\\( 0.7222=\\dfrac{103.13\\ \\text{hp}}{BP\\ \\text{hp}} \\)</div><div class="calc-side"><div class="calc-box"><div class="calc-lcd" data-expr="A=\\\\frac{B}{X}" data-ans="X=142.8015867"></div><div class="calc-legend"><span class="calc-how">Shift + Solve</span></div></div></div></div>
 <div class="formula-block">\\( BP=142.8\\ \\text{hp} \\)</div>
+<p class="hint-note">The professor rounds e<sub>p</sub> to 0.7222 and P<sub>w</sub> to 103.13 hp and gets 142.84 hp; the exact value is 142.80 hp, both nearest to choice C.</p>
 <div class="hint-answer">Answer: C. 142.8 hp</div>`
     ] },
   { q: ["A belt conveyor carries 80 tons of material per hour. If the belt speed is 1.5 ", { frac: ["m", "s"] }, ", calculate the mass of material carried per meter length of belt."],
@@ -91950,19 +91951,21 @@ const refresherSetPpe6Data = [
         <div class="kw-row"><span class="kw-phrase">"cylinder diameter"</span><span class="kw-arrow">&rarr;</span><span class="kw-symbol">\\( D=\\text{?} \\)</span></div>
       </div>
       <span class="problem-type-tag">Air Compressor — Cylinder Diameter from Piston Speed</span>`,
-      `<div class="hint-formula">\\( V_D=\\dfrac{\\pi}{4}D^2LN \\)</div>
-      <div class="hint-formula">\\( V_p=2LN \\)</div>
-      <p class="hint-note">Single-acting compressor (the type is not stated). The piston speed is twice the stroke times the speed, so LN = V<sub>p</sub>/2 goes into the displacement formula.</p>`,
+      `<div class="hint-formula">\\( V_p=2LN \\)</div>
+      <div class="hint-formula">\\( V_D=\\dfrac{\\pi}{4}D^2LN \\)</div>
+      <p class="hint-note">Single-acting compressor (the type is not stated). The piston speed is twice the stroke times the speed, so it gives LN (the piston travel per minute), which is then put into the displacement formula.</p>`,
       `<div class="hint-formula">\\( V_p=180\\text{ m/min} \\),\\ \\( V_D=0.25\\text{ m}^3/\\text{s} \\)</div>`,
       `<p class="hint-given">Given:</p>
 <div class="formula-grid-2"><div class="formula-block">\\( V_p=180\\ \\dfrac{\\text{m}}{\\text{min}} \\)</div><div class="formula-block">\\( V_D=0.25\\ \\dfrac{\\text{m}^3}{\\text{s}} \\)</div></div>
-<p class="hint-note">Piston displacement and piston speed:</p>
-<div class="formula-block">\\( V_D=\\dfrac{\\pi}{4}D^2LN \\)</div>
+<p class="hint-note">Piston speed gives the product LN:</p>
 <div class="formula-block">\\( V_p=2LN \\)</div>
-<p class="hint-note">From the piston speed, LN = V<sub>p</sub>/2, so the displacement becomes:</p>
-<div class="formula-block">\\( V_D=\\dfrac{\\pi}{4}D^2\\left(\\dfrac{V_p}{2}\\right) \\)</div>
-<p class="hint-note">Substitute the known values and solve for D (m/min converted to m/s and the diameter given in mm, inside the formula).</p>
-<div class="calc-pair"><div class="formula-block fb-long">\\( 0.25\\ \\dfrac{\\text{m}^3}{\\text{s}}=\\dfrac{\\pi}{4}\\left(D\\ \\cancel{\\text{mm}}\\left(\\dfrac{1\\ \\text{m}}{1000\\ \\cancel{\\text{mm}}}\\right)\\right)^2\\left(\\dfrac{180\\ \\dfrac{\\text{m}}{\\cancel{\\text{min}}}\\left(\\dfrac{1\\ \\cancel{\\text{min}}}{60\\ \\text{s}}\\right)}{2}\\right) \\)</div><div class="calc-side"><div class="calc-box"><div class="calc-lcd" data-expr="0.25=\\\\frac{π}{4}×(X×\\\\frac{1}{1000})^{2}×\\\\frac{180×\\\\frac{1}{60}}{2}" data-ans="X=460.658866"></div><div class="calc-legend"><span class="calc-how">Shift + Solve</span></div></div></div></div>
+<p class="hint-note">Substitute the known values and solve for LN.</p>
+<div class="calc-pair"><div class="formula-block">\\( 180\\ \\dfrac{\\text{m}}{\\text{min}}=2\\left(LN\\ \\dfrac{\\text{m}}{\\text{min}}\\right) \\)</div><div class="calc-side"><div class="calc-box"><div class="calc-lcd" data-expr="180=2×X" data-ans="X=90"></div><div class="calc-legend"><span class="calc-how">Shift + Solve</span></div></div></div></div>
+<div class="formula-block">\\( LN=90\\ \\dfrac{\\text{m}}{\\text{min}} \\)</div>
+<p class="hint-note">Piston displacement:</p>
+<div class="formula-block">\\( V_D=\\dfrac{\\pi}{4}D^2LN \\)</div>
+<p class="hint-note">Substitute the known values and solve for D (LN converted to m/s and the diameter given in mm, inside the formula).</p>
+<div class="calc-pair"><div class="formula-block fb-long">\\( 0.25\\ \\dfrac{\\text{m}^3}{\\text{s}}=\\dfrac{\\pi}{4}\\left(D\\ \\cancel{\\text{mm}}\\left(\\dfrac{1\\ \\text{m}}{1000\\ \\cancel{\\text{mm}}}\\right)\\right)^2\\left(90\\ \\dfrac{\\text{m}}{\\cancel{\\text{min}}}\\left(\\dfrac{1\\ \\cancel{\\text{min}}}{60\\ \\text{s}}\\right)\\right) \\)</div><div class="calc-side"><div class="calc-box"><div class="calc-lcd" data-expr="0.25=\\\\frac{π}{4}×(X×\\\\frac{1}{1000})^{2}×(90×\\\\frac{1}{60})" data-ans="X=460.658866"></div><div class="calc-legend"><span class="calc-how">Shift + Solve</span></div></div></div></div>
 <div class="formula-block">\\( D=460.7\\ \\text{mm} \\)</div>
 <p class="hint-note">The exact value is 460.7 mm; printed choice B (460 mm) is the nearest.</p>
 <div class="hint-answer">Answer: B. 460 mm</div>`
@@ -92126,18 +92129,26 @@ const refresherSetPpe6Data = [
         <div class="kw-row"><span class="kw-phrase">"new static pressure"</span><span class="kw-arrow">&rarr;</span><span class="kw-symbol">\\( h_2=\\text{?} \\)</span></div>
       </div>
       <span class="problem-type-tag">Fan Laws — Variable Density</span>`,
-      `<div class="hint-formula">\\( \\dfrac{h_1}{h_2}=\\dfrac{\\rho_1}{\\rho_2} \\)</div>
+      `<div class="hint-formula">\\( \\dfrac{h_2}{h_1}=\\left(\\dfrac{N_2}{N_1}\\right)^2\\left(\\dfrac{D_2}{D_1}\\right)^2\\left(\\dfrac{\\rho_2}{\\rho_1}\\right) \\)</div>
       <div class="hint-formula">\\( \\rho=\\dfrac{P}{RT} \\)</div>
-      <p class="hint-note">Same fan, same speed and flow, so the pressure head varies with the air density (this relation is not printed in the Handout; the Handout fan laws are for N and D), and the density is P/RT, so R cancels in the ratio. The pressures are absolute and the temperatures are in K. Constants: 14.7 psi = 101.325 kPa.</p>`,
+      <p class="hint-note">Same fan, so the speed and the impeller diameter do not change (N<sub>2</sub> = N<sub>1</sub>, D<sub>2</sub> = D<sub>1</sub>) and the pressure head varies directly with the air density (the density exponent 1 is from the professor's table of the fan laws). The density of each condition is P/RT with absolute pressure and temperature. Constants: R = 0.287 kJ/kg·K; 14.7 psi = 101.325 kPa.</p>`,
       `<div class="hint-formula">\\( t_1=35^\\circ\\text{C} \\),\\ \\( P_1=101\\text{ kPa} \\),\\ \\( h_1=320\\text{ mm} \\),\\ \\( t_2=90^\\circ\\text{C} \\),\\ \\( P_2=15\\text{ psi} \\)</div>`,
       `<p class="hint-given">Given:</p>
 <div class="formula-grid-3"><div class="formula-block">\\( T_1=35+273=308\\ \\text{K} \\)</div><div class="formula-block">\\( P_1=101\\ \\text{kPa} \\)</div><div class="formula-block">\\( h_1=320\\ \\text{mm} \\)</div><div class="formula-block">\\( T_2=90+273=363\\ \\text{K} \\)</div><div class="formula-block">\\( P_2=15\\ \\text{psi} \\)</div></div>
-<p class="hint-note">Fan law for a change in air density:</p>
-<div class="formula-block">\\( \\dfrac{h_1}{h_2}=\\dfrac{\\rho_1}{\\rho_2} \\)</div>
-<p class="hint-note">The density is P/RT, and R cancels:</p>
-<div class="formula-block">\\( \\dfrac{h_1}{h_2}=\\dfrac{\\dfrac{P_1}{T_1}}{\\dfrac{P_2}{T_2}} \\)</div>
+<p class="hint-note">Density of the air at the first condition:</p>
+<div class="formula-block">\\( \\rho_1=\\dfrac{P_1}{RT_1} \\)</div>
+<p class="hint-note">Substitute the known values.</p>
+<div class="calc-pair"><div class="formula-block fb-long">\\( \\rho_1=\\dfrac{101\\ \\dfrac{\\text{kJ}}{\\text{m}^3}}{0.287\\ \\dfrac{\\text{kJ}}{\\text{kg}\\cdot\\cancel{\\text{K}}}\\left(35+273\\right)\\ \\cancel{\\text{K}}} \\)</div><div class="calc-side"><div class="calc-box"><div class="calc-lcd" data-expr="\\\\frac{101}{0.287×(35+273)}" data-ans="1.142585637"></div><div class="calc-legend"><span class="calc-how">=</span></div><div class="calc-store">Ans &rarr; STO &rarr; A</div></div></div></div>
+<div class="formula-block">\\( \\rho_1=1.1426\\ \\dfrac{\\text{kg}}{\\text{m}^3} \\)</div>
+<p class="hint-note">Density of the air at the second condition (15 psi converted to kPa inside the formula):</p>
+<div class="formula-block">\\( \\rho_2=\\dfrac{P_2}{RT_2} \\)</div>
+<p class="hint-note">Substitute the known values.</p>
+<div class="calc-pair"><div class="formula-block fb-long">\\( \\rho_2=\\dfrac{15\\ \\cancel{\\text{psi}}\\left(\\dfrac{101.325\\ \\dfrac{\\text{kJ}}{\\text{m}^3}}{14.7\\ \\cancel{\\text{psi}}}\\right)}{0.287\\ \\dfrac{\\text{kJ}}{\\text{kg}\\cdot\\cancel{\\text{K}}}\\left(90+273\\right)\\ \\cancel{\\text{K}}} \\)</div><div class="calc-side"><div class="calc-box"><div class="calc-lcd" data-expr="\\\\frac{15×\\\\frac{101.325}{14.7}}{0.287×(90+273)}" data-ans="0.9924348695"></div><div class="calc-legend"><span class="calc-how">=</span></div><div class="calc-store">Ans &rarr; STO &rarr; B</div></div></div></div>
+<div class="formula-block">\\( \\rho_2=0.9924\\ \\dfrac{\\text{kg}}{\\text{m}^3} \\)</div>
+<p class="hint-note">Fan law for the head with N and D unchanged:</p>
+<div class="formula-block">\\( \\dfrac{h_2}{h_1}=\\dfrac{\\rho_2}{\\rho_1} \\)</div>
 <p class="hint-note">Substitute the known values and solve for h<sub>2</sub>.</p>
-<div class="calc-pair"><div class="formula-block fb-long">\\( \\dfrac{320\\ \\text{mm}}{h_2\\ \\text{mm}}=\\dfrac{\\dfrac{101\\ \\text{kPa}}{\\left(35+273\\right)\\ \\text{K}}}{\\dfrac{15\\ \\cancel{\\text{psi}}\\left(\\dfrac{101.325\\ \\text{kPa}}{14.7\\ \\cancel{\\text{psi}}}\\right)}{\\left(90+273\\right)\\ \\text{K}}} \\)</div><div class="calc-side"><div class="calc-box"><div class="calc-lcd" data-expr="\\\\frac{320}{X}=\\\\frac{\\\\frac{101}{35+273}}{\\\\frac{15×\\\\frac{101.325}{14.7}}{90+273}}" data-ans="X=277.9477948"></div><div class="calc-legend"><span class="calc-how">Shift + Solve</span></div></div></div></div>
+<div class="calc-pair"><div class="formula-block fb-long">\\( \\dfrac{h_2\\ \\text{mm}}{320\\ \\text{mm}}=\\dfrac{0.9924\\ \\cancel{\\dfrac{\\text{kg}}{\\text{m}^3}}}{1.1426\\ \\cancel{\\dfrac{\\text{kg}}{\\text{m}^3}}} \\)</div><div class="calc-side"><div class="calc-box"><div class="calc-lcd" data-expr="\\\\frac{X}{320}=\\\\frac{B}{A}" data-ans="X=277.9477948"></div><div class="calc-legend"><span class="calc-how">Shift + Solve</span></div></div></div></div>
 <div class="formula-block">\\( h_2=277.9\\ \\text{mm of water} \\)</div>
 <div class="hint-answer">Answer: A. 278 mm</div>`
     ] },
@@ -92192,19 +92203,25 @@ const refresherSetPpe6Data = [
       </div>
       <span class="problem-type-tag">Fan — Power from Static Pressure</span>`,
       `<div class="hint-formula">\\( Q=Av \\)</div>
-      <div class="hint-formula">\\( P_a=Q\\gamma_aH \\)</div>
-      <p class="hint-note">The air power is the flow times the total pressure of the fan, &gamma;<sub>a</sub>H = p (here the 5 in of water column). Constants: weight density of water 62.4 lb/ft³; 1 ft = 12 in; 1 hp = 550 ft·lb/s.</p>`,
+      <div class="hint-formula">\\( h_s=\\dfrac{h_w\\rho_w}{\\rho_a} \\)</div>
+      <div class="hint-formula">\\( P_a=\\dfrac{Q\\gamma_aH}{550} \\)</div>
+      <p class="hint-note">The 5 in of water gage is a pressure, so it is first changed to feet of air: the air weight density is not given, so take standard air (not stated, assume) \\(\\gamma_a\\) = \\(\\rho_a\\) = 0.075 lb/ft³. The total pressure is taken as the total head (H = h<sub>s</sub>). Constants: water 62.4 lb/ft³; 1 ft = 12 in; 1 hp = 550 ft·lb/s.</p>`,
       `<div class="hint-formula">\\( v=220\\text{ ft/s} \\),\\ \\( A=2\\text{ ft}(3\\text{ ft})=6\\text{ ft}^2 \\),\\ \\( \\gamma_aH=5\\text{ in of water} \\)</div>`,
       `<p class="hint-given">Given:</p>
-<div class="formula-grid-3"><div class="formula-block">\\( v=220\\ \\dfrac{\\text{ft}}{\\text{s}} \\)</div><div class="formula-block">\\( A=2\\ \\text{ft}(3\\ \\text{ft})=6\\ \\text{ft}^2 \\)</div><div class="formula-block">\\( \\gamma_aH=5\\ \\text{in of water} \\)</div></div>
+<div class="formula-grid-2"><div class="formula-block">\\( v=220\\ \\dfrac{\\text{ft}}{\\text{s}} \\)</div><div class="formula-block">\\( A=2\\ \\text{ft}(3\\ \\text{ft})=6\\ \\text{ft}^2 \\)</div><div class="formula-block">\\( h_w=5\\ \\text{in of water} \\)</div><div class="formula-block">\\( \\gamma_a=0.075\\ \\dfrac{\\text{lb}}{\\text{ft}^3} \\)</div></div>
 <p class="hint-note">Volume flow of air:</p>
 <div class="formula-block">\\( Q=Av \\)</div>
-<div class="calc-pair"><div class="formula-block">\\( Q=\\left(6\\ \\text{ft}^2\\right)\\left(220\\ \\dfrac{\\text{ft}}{\\text{s}}\\right) \\)</div><div class="calc-side"><div class="calc-box"><div class="calc-lcd" data-expr="6×220" data-ans="1320"></div><div class="calc-legend"><span class="calc-how">=</span></div></div></div></div>
+<div class="calc-pair"><div class="formula-block fb-long">\\( Q=\\left(6\\ \\text{ft}^2\\right)\\left(220\\ \\dfrac{\\text{ft}}{\\text{s}}\\right) \\)</div><div class="calc-side"><div class="calc-box"><div class="calc-lcd" data-expr="6×220" data-ans="1320"></div><div class="calc-legend"><span class="calc-how">=</span></div></div></div></div>
 <div class="formula-block">\\( Q=1320\\ \\dfrac{\\text{ft}^3}{\\text{s}} \\)</div>
-<p class="hint-note">Air power (the pressure is a column of water, weight density 62.4 lb/ft³; 1 hp = 550 ft·lb/s):</p>
-<div class="formula-block">\\( P_a=Q\\gamma_aH \\)</div>
-<p class="hint-note">Substitute the known values, with the conversions inside the formula.</p>
-<div class="calc-pair"><div class="formula-block fb-long">\\( P_a=\\left(1320\\ \\dfrac{\\cancel{\\text{ft}^3}}{\\text{s}}\\right)\\left(5\\ \\cancel{\\text{in}}\\left(\\dfrac{1\\ \\text{ft}}{12\\ \\cancel{\\text{in}}}\\right)\\left(62.4\\ \\dfrac{\\text{lb}}{\\cancel{\\text{ft}^3}}\\right)\\right)\\left(\\dfrac{1\\ \\text{hp}}{550\\ \\dfrac{\\text{ft}\\cdot\\text{lb}}{\\text{s}}}\\right) \\)</div><div class="calc-side"><div class="calc-box"><div class="calc-lcd" data-expr="1320×5×\\\\frac{1}{12}×62.4×\\\\frac{1}{550}" data-ans="62.4"></div><div class="calc-legend"><span class="calc-how">=</span></div></div></div></div>
+<p class="hint-note">Static head in feet of air (the water column changed to air):</p>
+<div class="formula-block">\\( h_s=\\dfrac{h_w\\rho_w}{\\rho_a} \\)</div>
+<p class="hint-note">Substitute the known values, with the unit conversion inside the formula.</p>
+<div class="calc-pair"><div class="formula-block fb-long">\\( h_s=\\dfrac{5\\ \\cancel{\\text{in}}\\left(\\dfrac{1\\ \\text{ft}}{12\\ \\cancel{\\text{in}}}\\right)\\left(62.4\\ \\cancel{\\dfrac{\\text{lb}}{\\text{ft}^3}}\\right)}{0.075\\ \\cancel{\\dfrac{\\text{lb}}{\\text{ft}^3}}} \\)</div><div class="calc-side"><div class="calc-box"><div class="calc-lcd" data-expr="\\\\frac{5×\\\\frac{1}{12}×62.4}{0.075}" data-ans="346.6666667"></div><div class="calc-legend"><span class="calc-how">=</span></div><div class="calc-store">Ans &rarr; STO &rarr; A</div></div></div></div>
+<div class="formula-block">\\( h_s=346.67\\ \\text{ft of air} \\)</div>
+<p class="hint-note">Total head (the total pressure is the whole head, so H = h<sub>s</sub>), then the air power:</p>
+<div class="formula-block">\\( P_a=\\dfrac{Q\\gamma_aH}{550} \\)</div>
+<p class="hint-note">Substitute the known values (1 hp = 550 ft·lb/s).</p>
+<div class="calc-pair"><div class="formula-block fb-long">\\( P_a=\\dfrac{\\left(1320\\ \\dfrac{\\text{ft}^3}{\\text{s}}\\right)\\left(0.075\\ \\dfrac{\\text{lb}}{\\text{ft}^3}\\right)\\left(346.67\\ \\text{ft}\\right)}{550\\ \\dfrac{\\text{ft}\\cdot\\text{lb}}{\\text{s}\\cdot\\text{hp}}} \\)</div><div class="calc-side"><div class="calc-box"><div class="calc-lcd" data-expr="\\\\frac{1320×0.075×A}{550}" data-ans="62.4"></div><div class="calc-legend"><span class="calc-how">=</span></div></div></div></div>
 <div class="formula-block">\\( P_a=62.4\\ \\text{hp} \\)</div>
 <div class="hint-answer">Answer: B. 62.4 hp</div>`
     ] },
