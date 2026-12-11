@@ -291,7 +291,7 @@
 <script>
 const entries = {
   "2026-12-11": {
-    stamp: "v1.4.21.0 – v1.4.21.5",
+    stamp: "v1.4.21.0 – v1.4.21.6",
     title: "AERC BOOK Engineering Mechanics built; AERC BOOK MD sections switched to the Refresher way",
     body: [
       "v1.4.21.3 (LAX 2026-12-11): Quick Access F2F Mastery Exam 3 row became a 5-column grid, Refresher Sets on top and the matching Terms Sets (MD 4, 5, 6, PPE 8, Math 6) directly below, same targets as REFRESHER_TERMS.",
@@ -303,6 +303,7 @@ const entries = {
       "v1.4.21.1 (LAX 2026-12-11): Engineering Mechanics questions showed no statement: every `aercEm1Data` item had `q` as a nested array, and the renderer skips an array segment inside `q` (other AERC data use `q: [\"text\"]`). Flattened all 71 to `q: [\"text\"]`; verified in Playwright that all 71 questions render text. Figures from the PDF are not embedded.",
       "v1.4.21.4 (LAX 2026-12-11): main menu keeps its place on Back. The home view is only hidden by `showView`, never rebuilt, so open groups (Archive Apps, subject panels, AERC BOOK panels) already survived; only the scroll was lost. In the Savepoint + Back IIFE, `showView` now stores `window.mbHomeY` (in memory only) when leaving view-home and calls `scrollBack(mbHomeY)` when returning to view-home by a non-popstate call; browser Back already used the history state y. The 2-second LAX-logo hold sets `mbHomeY = 0`. `restore()` (page load) ignores the saved y when the saved page is view-home, so a reload starts the menu at the top.",
       "v1.4.21.5 (LAX 2026-12-11): double-click on a Terms question number copies `question + newline + Answer: <correct choice text>` (no letters, no other choices). The existing global dblclick copy handler (end of file, `itemText`) is reused; `renderQuizNow` now stores `block.dataset.ans` and the handler looks the choice up by id. `TERMS_COPY_IDS` limits it to the Quick Access sets first (md-4, md-5, md-6, ppe-8, math-6); the other Terms sets keep the old question + choices copy until the second PR widens the list.",
+      "v1.4.21.6 (LAX 2026-12-11): the Terms double-click copy (question + Answer: correct text) now covers every `quiz-refresher-terms-*` quiz (PPE 1-8, MD 1-6, Math 1-6); `TERMS_COPY_IDS` was replaced by a prefix test. Terms Mastery Builder and the Terms Practice pages are not numbered like this and keep their own behaviour.",
     ]
   },
   "2026-12-10": {
