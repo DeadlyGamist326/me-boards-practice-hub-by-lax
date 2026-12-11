@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Video Size Compressor</title>
+<title>Video Size Compressor and Splitter</title>
 <style>
 :root{--bg:#f6f5f2;--card:#fff;--text:#1d1d1b;--mute:#6b6a65;--line:#e3e1da;--acc:#c2410c;--accfg:#fff;--ok:#15803d;--okbg:#e7f4ec;--bad:#b91c1c;--badbg:#fbeaea;--warn:#92400e;--warnbg:#fdf3e1}
 @media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171716;--card:#232321;--text:#efeee9;--mute:#a09f98;--line:#3a3a37;--acc:#fb923c;--accfg:#1a1a18;--ok:#4ade80;--okbg:#1b2e22;--bad:#f87171;--badbg:#3a1f1f;--warn:#fbbf24;--warnbg:#33290f;color-scheme:dark}}
@@ -46,6 +46,11 @@ button[hidden],[hidden]{display:none!important}
 .pt{font-size:12.5px;color:var(--mute);display:flex;justify-content:space-between;gap:8px}
 video{width:100%;max-height:60vh;background:#000;border-radius:8px;display:block}
 .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.parts{display:grid;gap:10px}
+.part{border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.part h3{margin:0 0 6px;font-size:14px}
+.part video{max-height:30vh}
+.part .acts{margin-top:8px}
 a.dl{display:inline-block;text-decoration:none;font:600 13px system-ui,sans-serif;padding:8px 14px;border-radius:8px;background:var(--acc);color:var(--accfg)}
 </style>
 </head>
@@ -53,12 +58,24 @@ a.dl{display:inline-block;text-decoration:none;font:600 13px system-ui,sans-seri
 <div id="dropveil">Drop your video here</div>
 <main>
 <div class="top">
-  <div><h1>Video Size Compressor</h1><p class="sub">Everything runs in your browser. Your video is never uploaded anywhere.</p></div>
+  <div><h1>Video Size Compressor and Splitter</h1><p class="sub">Everything runs in your browser. Your video is never uploaded anywhere.</p></div>
   <label id="upl" class="up">Choose video or drop it here<input id="f" type="file" accept="video/*,.mp4,.mov,.mkv,.webm,.m4v"></label>
 </div>
 
 <div id="support" class="msg bad" hidden>This browser does not support the WebCodecs API needed for compression. Please use a recent version of Chrome, Edge, Safari 16.4+ or Firefox 130+.</div>
 <div id="loaderr" class="msg bad" hidden></div>
+
+<section class="panel" id="modes" hidden>
+  <div class="ph">Mode</div>
+  <div class="presets" style="margin:0"><button id="mComp" class="sel">Compress</button><button id="mSplit">Split</button></div>
+</section>
+
+<section class="panel" id="splitSetup" hidden>
+  <div class="ph">Number of parts</div>
+  <div class="presets" id="nparts"><button data-n="2" class="sel">2 parts (half)</button><button data-n="3">3 parts</button></div>
+  <div class="ph">Split equally by</div>
+  <div class="presets" id="basis" style="margin:0"><button data-b="time" class="sel">Time length</button><button data-b="size" id="bSize">File size</button></div>
+</section>
 
 <section class="panel" id="setup" hidden>
   <div class="ph">Target size</div>
@@ -81,6 +98,7 @@ a.dl{display:inline-block;text-decoration:none;font:600 13px system-ui,sans-seri
 <section class="panel" id="run" hidden>
   <div class="acts" style="margin-top:0">
     <button id="go" class="pri">Compress</button>
+    <button id="goSplit" class="pri" hidden>Split</button>
     <button id="cancel" hidden>Cancel</button>
   </div>
   <div id="prog" hidden>
@@ -96,6 +114,12 @@ a.dl{display:inline-block;text-decoration:none;font:600 13px system-ui,sans-seri
   <div style="margin-top:12px"><video id="pv" controls playsinline></video></div>
   <div class="acts"><a id="dl" class="dl" download>Download</a></div>
 </section>
+<section class="panel" id="splitResult" hidden>
+  <div class="ph">Split result</div>
+  <div id="smsg"></div>
+  <div class="parts" id="parts"></div>
+  <div class="acts"><button id="dlAll" class="pri" hidden>Download all</button></div>
+</section>
 </main>
 
 <script type="module">
@@ -108,6 +132,7 @@ const MIN_BPP = 0.05;           // below this bits per pixel per frame the pictu
 const PRESETS = [10, 25, 50, 100];
 const HEIGHTS = [2160, 1440, 1080, 720, 540, 480, 360, 270, 240];
 
+let mode = "comp", nParts = 2, basis = "time", cuts = null, partUrls = [], partFiles = [];
 let M = null, file = null, meta = null, targetMB = 25, running = null, outUrl = null;
 
 const fmtSize = b => b >= 1e9 ? (b / 1e9).toFixed(2) + " GB" : b >= 1e6 ? (b / 1e6).toFixed(2) + " MB" : (b / 1e3).toFixed(0) + " KB";
@@ -151,8 +176,11 @@ function makePlan() {
 
 function plan() {
   const p = makePlan();
-  $("run").hidden = !meta; $("info").hidden = !meta; $("setup").hidden = !meta;
+  $("run").hidden = !meta; $("info").hidden = !meta; $("modes").hidden = !meta;
+  $("setup").hidden = !meta || mode !== "comp"; $("splitSetup").hidden = !meta || mode !== "split";
+  $("go").hidden = mode !== "comp"; $("goSplit").hidden = mode !== "split";
   if (!meta) return;
+  if (mode === "split") return splitPlan();
   const w = $("warns"); w.innerHTML = "";
   const add = (c, t) => { const d = document.createElement("p"); d.className = "msg " + c; d.textContent = t; w.append(d); };
   $("go").disabled = !p || !!running;
@@ -216,6 +244,7 @@ async function loadFile(f) {
 }
 
 function reset() {
+  clearParts();
   if (outUrl) { URL.revokeObjectURL(outUrl); outUrl = null; }
   $("result").hidden = true; $("prog").hidden = true; $("pv").removeAttribute("src");
 }
@@ -288,6 +317,114 @@ $("go").onclick = async () => {
   } finally {
     running = null; $("cancel").hidden = true; $("go").disabled = false; $("upl").classList.remove("off");
     plan_btn();
+  }
+};
+
+// ---- split mode
+$("mComp").onclick = () => setMode("comp");
+$("mSplit").onclick = () => setMode("split");
+function setMode(m) { if (running) return; mode = m; $("mComp").classList.toggle("sel", m === "comp"); $("mSplit").classList.toggle("sel", m === "split"); plan(); }
+for (const b of $("nparts").children) b.onclick = () => { nParts = +b.dataset.n; for (const x of $("nparts").children) x.classList.toggle("sel", x === b); cuts = null; plan(); };
+for (const b of $("basis").children) b.onclick = () => { basis = b.dataset.b; for (const x of $("basis").children) x.classList.toggle("sel", x === b); cuts = null; plan(); };
+
+function clearParts() {
+  for (const u of partUrls) URL.revokeObjectURL(u);
+  partUrls = []; partFiles = [];
+  $("parts").innerHTML = ""; $("splitResult").hidden = true; $("smsg").innerHTML = "";
+}
+
+// Cut times: equal duration, or equal bytes (cumulative packet sizes of all tracks, so each part gets about the same file size).
+async function computeCuts() {
+  if (basis === "time") return Array.from({ length: nParts + 1 }, (_, i) => meta.duration * i / nParts);
+  const { Input, BlobSource, ALL_FORMATS, EncodedPacketSink } = await loadLib();
+  const input = new Input({ source: new BlobSource(file), formats: ALL_FORMATS });
+  const items = [];
+  for (const t of await input.getTracks()) {
+    if (!t.isVideoTrack() && !t.isAudioTrack()) continue;
+    const sink = new EncodedPacketSink(t);
+    for await (const pk of sink.packets(undefined, undefined, { metadataOnly: true })) items.push([pk.timestamp, pk.byteLength]);
+  }
+  items.sort((a, b) => a[0] - b[0]);
+  const total = items.reduce((a, x) => a + x[1], 0);
+  const out = [0]; let acc = 0, k = 1;
+  for (const [t, n] of items) { acc += n; while (k < nParts && acc >= total * k / nParts) { out.push(Math.max(t, out[out.length - 1])); k++; } }
+  while (out.length < nParts) out.push(meta.duration * out.length / nParts);
+  out.push(meta.duration);
+  return out;
+}
+
+function splitPlan() {
+  const w = $("warns"); w.innerHTML = "";
+  $("goSplit").disabled = !!running;
+  const d = document.createElement("p"); d.className = "msg warn";
+  d.textContent = "Parts are cut without re-encoding where possible, so they keep full quality and finish fast. A cut lands on the nearest keyframe, so a part can start a moment early.";
+  w.append(d);
+  const base = basis === "time" ? "Equal duration" : "Equal file size";
+  const r = [["Parts", String(nParts)], ["Split by", base]];
+  if (basis === "time") for (let i = 0; i < nParts; i++) r.push(["Part " + (i + 1), fmtTime(meta.duration * i / nParts) + " – " + fmtTime(meta.duration * (i + 1) / nParts) + " (about " + fmtSize(meta.size / nParts) + ")"]);
+  else r.push(["Each part", "about " + fmtSize(meta.size / nParts)], ["Cut times", "worked out when you press Split"]);
+  rows($("pstats"), r);
+}
+
+const extOf = n => (n.match(/\.([^.]+)$/) || [, ""])[1].toLowerCase();
+$("goSplit").onclick = async () => {
+  if (!meta || running) return;
+  reset();
+  $("goSplit").disabled = true; $("cancel").hidden = false; $("prog").hidden = false; $("upl").classList.add("off");
+  for (const id of ["mComp", "mSplit"]) $(id).disabled = true;
+  $("pbar").style.width = "0"; $("ppct").textContent = "0%"; $("ptxt").textContent = "Starting…";
+  const t0 = performance.now();
+  let canceled = false;
+  try {
+    const { Input, BlobSource, ALL_FORMATS, Output, Mp4OutputFormat, MkvOutputFormat, WebMOutputFormat, BufferTarget, Conversion } = await loadLib();
+    $("ptxt").textContent = "Finding the cut points…";
+    cuts = await computeCuts();
+    const ext0 = extOf(file.name);
+    const fmt = ext0 === "webm" ? ["webm", () => new WebMOutputFormat()] : ext0 === "mkv" ? ["mkv", () => new MkvOutputFormat()] : [ext0 === "mov" ? "mov" : "mp4", () => new Mp4OutputFormat()];
+    const base = meta.name.replace(/\.[^.]+$/, "");
+    for (let i = 0; i < nParts; i++) {
+      const input = new Input({ source: new BlobSource(file), formats: ALL_FORMATS });
+      const target = new BufferTarget();
+      const output = new Output({ format: fmt[1](), target });
+      const conv = await Conversion.init({ input, output, trim: { start: cuts[i], end: cuts[i + 1] }, showWarnings: false });
+      if (!conv.isValid) throw new Error("This video cannot be split in this browser");
+      running = conv;
+      conv.onProgress = pr => { const o = (i + pr) / nParts; $("pbar").style.width = (o * 100).toFixed(1) + "%"; $("ppct").textContent = Math.round(o * 100) + "%"; $("ptxt").textContent = "Cutting part " + (i + 1) + " of " + nParts + "…"; };
+      await conv.execute();
+      running = null;
+      const blob = new Blob([target.buffer], { type: fmt[0] === "webm" ? "video/webm" : "video/mp4" });
+      partFiles.push({ blob, name: base + "-part" + (i + 1) + "-of-" + nParts + "." + fmt[0] });
+    }
+    $("pbar").style.width = "100%"; $("ppct").textContent = "100%"; $("ptxt").textContent = "Done";
+    const box = $("parts"); box.innerHTML = "";
+    partFiles.forEach((p, i) => {
+      const u = URL.createObjectURL(p.blob); partUrls.push(u);
+      const d = document.createElement("div"); d.className = "part";
+      const h = document.createElement("h3"); h.textContent = "Part " + (i + 1) + " · " + fmtTime(cuts[i]) + " – " + fmtTime(cuts[i + 1]) + " · " + fmtSize(p.blob.size);
+      const v = document.createElement("video"); v.controls = true; v.playsInline = true; v.src = u;
+      const a = document.createElement("div"); a.className = "acts";
+      const l = document.createElement("a"); l.className = "dl"; l.href = u; l.download = p.name; l.textContent = "Download part " + (i + 1);
+      a.append(l); d.append(h, v, a); box.append(d);
+    });
+    const m = document.createElement("p"); m.className = "msg ok";
+    m.textContent = "Done. Your video was split into " + nParts + " parts in " + fmtTime((performance.now() - t0) / 1000) + ".";
+    $("smsg").append(m);
+    $("dlAll").hidden = nParts < 2;
+    $("splitResult").hidden = false;
+    $("splitResult").scrollIntoView({ behavior: "smooth", block: "nearest" });
+  } catch (err) {
+    canceled = !!(err && err.canceled);
+    $("ptxt").textContent = canceled ? "Canceled" : "Failed: " + (err.message || err);
+  } finally {
+    running = null; $("cancel").hidden = true; $("goSplit").disabled = false; $("upl").classList.remove("off");
+    for (const id of ["mComp", "mSplit"]) $(id).disabled = false;
+  }
+};
+$("dlAll").onclick = async () => {
+  for (const p of partFiles) {
+    const a = document.createElement("a"); a.href = URL.createObjectURL(p.blob); a.download = p.name; document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    await new Promise(r => setTimeout(r, 400));
   }
 };
 function plan_btn() { $("go").disabled = !makePlan(); }
