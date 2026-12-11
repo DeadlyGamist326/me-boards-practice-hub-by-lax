@@ -291,9 +291,10 @@
 <script>
 const entries = {
   "2026-12-11": {
-    stamp: "v1.4.21.0 – v1.4.21.6",
+    stamp: "v1.4.21.0 – v1.4.21.7",
     title: "AERC BOOK Engineering Mechanics built; AERC BOOK MD sections switched to the Refresher way",
     body: [
+      "v1.4.21.7 (LAX 2026-12-11): optional per-term pictures in `renderQuizNow`: a question item may carry `imgs: [{ src, alt, search }]` (max 2); each renders as a lazy-loaded `<img>` inside an `<a target=_blank rel=noopener noreferrer>` to `https://www.google.com/search?tbm=isch&q=<search>`, in a `.term-imgs` row placed after `.q-text` (so kw highlights and the double-click copy are untouched). Images are separate files in `term-images/` (copied to the site by `pages.yml`), never embedded. First use: MD Refresher Terms Set 4, term 31 (herring bone gears): hand-redrawn English-only `herringbone-gear.svg` (V-shaped teeth, Line contact, Apex) and a `see-photos.svg` tile, both searching \"herringbone gear\". To add more: add `imgs` to the term and a file in `term-images/`.",
       "v1.4.21.3 (LAX 2026-12-11): Quick Access F2F Mastery Exam 3 row became a 5-column grid, Refresher Sets on top and the matching Terms Sets (MD 4, 5, 6, PPE 8, Math 6) directly below, same targets as REFRESHER_TERMS.",
       "v1.4.21.2 (LAX 2026-12-11): Quick Access now has the heading `For \"F2F Mastery Exam 3\"` and one wrapping row `#quick-f2f-rows` of 5 `.refresher-set-btn` buttons (MD Set 4, 5, 6, PPE Set 8, Math Set 6) that call the same `REFRESHER_SETS[subject][n]` functions as the AERC REFRESHER PHASE buttons; built right after the three `buildRefresherPhase` calls. The AERC groups are unchanged.",
       "Home screen grouping (LAX 2026-12-11, no visual change, no version bump, no changelog line): Quick Access is now its own empty section (`#quick-access-section`, heading only); AERC REFRESHER PHASE (`#refresher-phase-section`) and AERC REVIEW PHASE (`#review-phase-section`) are separate top-level groups with their own headings, same positions and look as before (verified pixel-identical in Playwright). All JS uses element ids (quick-refresher-rows-*, featured-math-grid), so the admin status 2-tap and Archive Apps are unchanged.",
