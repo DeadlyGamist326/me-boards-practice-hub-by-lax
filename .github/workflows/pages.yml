@@ -45,6 +45,7 @@ jobs:
           cp pdf-white-box-cover.html _site/pdf-white-box-cover.html
           cp diagram-grid-canvas.html _site/diagram-grid-canvas.html
           cp tools.html _site/tools.html
+          cp -r term-images _site/term-images
           cp KingPower_Daily_Time_Sheet.pdf _site/KingPower_Daily_Time_Sheet.pdf
           # version.json is generated from the file name, so it can never be stale (the app polls it for the update notice)
           v="$(echo "$latest" | sed -E 's/.*_v([0-9]+\.[0-9]+\.[0-9]+\.[0-9]+)\.html/\1/')"

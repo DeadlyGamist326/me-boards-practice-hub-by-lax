@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 150" role="img" aria-label="See photos on Google Images">
+  <rect width="240" height="150" rx="8" fill="#f1f5f9" stroke="#cbd5e1"/>
+  <rect x="78" y="34" width="84" height="64" rx="6" fill="#fff" stroke="#334155" stroke-width="3"/>
+  <circle cx="102" cy="55" r="7" fill="#f59e0b"/>
+  <polygon points="84,92 112,64 128,80 140,70 156,92" fill="#94a3b8"/>
+  <text x="120" y="126" text-anchor="middle" font-family="Arial,sans-serif" font-size="15" font-weight="bold" fill="#1d4ed8">See photos</text>
+</svg>
