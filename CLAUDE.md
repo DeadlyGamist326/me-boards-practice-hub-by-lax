@@ -6,7 +6,7 @@ a Mechanical Engineering board exam reviewer. It has grown very large
 session doesn't have to rediscover these conventions from scratch — read
 this fully before making any edits.
 
-**Current filename**: `MEBoards_ PracticeHub_by LAX_v1.4.20.6.html` (note the
+**Current filename**: `MEBoards_ PracticeHub_by LAX_v1.4.21.0.html` (note the
 space after the underscore — it's part of the real filename). The filename
 is renamed to match the version number on every version bump (see the
 in-app Changelog view and the version comment near the top of the file for
@@ -871,3 +871,5 @@ Changelog view.
 **Math Refresher Set 2 and Math Terms Set 2 (v1.4.19.97, LAX 2026-12-09):** built from the uploaded "Math Refresher Set 2" PDF: problems 1-45 in `refresherSetMath2Data` (`view-refresher-set-math-2`) and terms 46-100 as printed in `refresherTermsMath2Data` (`view-refresher-terms-math-2`); registered in `REFRESHER_SETS` / `REFRESHER_TERMS` and `RAILS`. Printed key kept where it disagrees (disclosed in the solution). `renderQuizNow` now applies `kw` highlights inside array-form `q`. Not seeded green in the admin status view.
 
 **Math Refresher Set 4 and Math Terms Set 4 (v1.4.19.99, LAX 2026-12-09):** built from the two uploaded "Math Refresher Set 4" PDFs (part 01 pages 1-39, part 02 pages 40-101): problems 1-40 in `refresherSetMath4Data` (`view-refresher-set-math-4`, 38 built, no #17 or #37 in the file) and terms 41-100 in `refresherTermsMath4Data` (`view-refresher-terms-math-4`, 58 built, no #65 or #93); registered in `REFRESHER_SETS` / `REFRESHER_TERMS` and `RAILS`. Printed key kept where it disagrees (disclosed in the solution). Not seeded green in the admin status view.
+
+**AERC BOOK Engineering Mechanics (v1.4.21.0, LAX 2026-12-11):** chapter 1 of the book: `aercEm1Data` (71 problems, `num` = book number, no Problem 8; `view-aerc-book-1`, `AERC_QUIZ_VIEWS`, `RAILS`), built from the uploaded "Engineering Mechanics" PDF. **Solving priority (LAX): REFRESHER WAY first, then the BOOK WAY** (written as Shift + Solve with unit cancellation per RULINGS 17). The same version switched the other AERC BOOK Machine Design sections to the Refresher solution wherever a Refresher problem matches (Key, Clutch, Brakes, Bearing, Machineries Handbook, Beltings, Chain & Sprocket, Stresses; details and the unchanged Stresses #62 / #115 are in the diary). On every AERC BOOK upload check the Refresher sets first.
