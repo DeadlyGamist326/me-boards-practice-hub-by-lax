@@ -291,9 +291,10 @@
 <script>
 const entries = {
   "2026-12-12": {
-    stamp: "v1.4.21.15 \u2013 v1.4.21.18",
+    stamp: "v1.4.21.15 \u2013 v1.4.21.19",
     title: "FSRS review for all Refresher Terms, synced to the account",
     body: [
+      "v1.4.21.19 (LAX 2026-12-12, LAX approved): FSRS review: suggested rating for a right first answer is Hard (was Good; `.sug`, Enter/Space click it, buttons unchanged); Again terms wait in `fsrsWait` and return after 5 other cards or 2 minutes (wall time, checked only when moving to the next card, so the card on screen is never replaced; if nothing else is left they return at once) via `fsrsAdvance`; 5-right-answers rule, Mastered today X / Y, Right n/5 and the schedule rules (first rating only, Again due tomorrow, real elapsed days) unchanged. Firestore: no new rule beyond the v1.4.21.15 one.",
       "v1.4.21.18 (LAX 2026-12-12): correction (LAX): the 5-right-answers rule applies ONLY to terms rated Again (Hard/Good/Easy are mastered at once, as in v1.4.21.16). `fsrsRate`: Again -> `fsrsRequeue` (4 cards later, repeats counted in `fsrsStats.cnt` only for kind \"again\" cards, mastered at 5), due forced to tomorrow (today + 1). A wrong answer in the repeats does not reset the count (assumption). Supersedes v1.4.21.17.",
       "v1.4.21.17 (LAX 2026-12-12): Mastered today needs 5 right answers per term (`fsrsStats.cnt`, `fsrsRequeue`): every due/new term is re-queued 4 cards later until 5 right answers in the session, including ones rated Good/Easy; a wrong answer keeps the count and only adds a repeat; card meta shows Right n/5. Only the first rating goes to the schedule. Supersedes the v1.4.21.16 single-right-answer rule.",
       "v1.4.21.16 (LAX 2026-12-12): Mastered today in the FSRS view: Again (or a wrong answer) re-queues the term 5 cards later as an uncounted practice that repeats until it is answered right; progress line Mastered today X / Y (`fsrsStats.mast`, `total`). Only the first rating is written to the schedule; interval labels unchanged. Assumption: a re-queued repeat is judged by the right/wrong answer, with no second rating.",
