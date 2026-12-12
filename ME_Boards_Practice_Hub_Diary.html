@@ -291,9 +291,10 @@
 <script>
 const entries = {
   "2026-12-12": {
-    stamp: "v1.4.21.15 \u2013 v1.4.21.17",
+    stamp: "v1.4.21.15 \u2013 v1.4.21.18",
     title: "FSRS review for all Refresher Terms, synced to the account",
     body: [
+      "v1.4.21.18 (LAX 2026-12-12): correction (LAX): the 5-right-answers rule applies ONLY to terms rated Again (Hard/Good/Easy are mastered at once, as in v1.4.21.16). `fsrsRate`: Again -> `fsrsRequeue` (4 cards later, repeats counted in `fsrsStats.cnt` only for kind \"again\" cards, mastered at 5), due forced to tomorrow (today + 1). A wrong answer in the repeats does not reset the count (assumption). Supersedes v1.4.21.17.",
       "v1.4.21.17 (LAX 2026-12-12): Mastered today needs 5 right answers per term (`fsrsStats.cnt`, `fsrsRequeue`): every due/new term is re-queued 4 cards later until 5 right answers in the session, including ones rated Good/Easy; a wrong answer keeps the count and only adds a repeat; card meta shows Right n/5. Only the first rating goes to the schedule. Supersedes the v1.4.21.16 single-right-answer rule.",
       "v1.4.21.16 (LAX 2026-12-12): Mastered today in the FSRS view: Again (or a wrong answer) re-queues the term 5 cards later as an uncounted practice that repeats until it is answered right; progress line Mastered today X / Y (`fsrsStats.mast`, `total`). Only the first rating is written to the schedule; interval labels unchanged. Assumption: a re-queued repeat is judged by the right/wrong answer, with no second rating.",
       "v1.4.21.15 (LAX 2026-12-12): FSRS REVIEW \u00b7 DUE TODAY button (row under TERMS MASTERY BUILDER in every subject's refresher rows and Quick Access) opens `view-fsrs`. Scheduler = FSRS-6 default parameters (taken from ts-fsrs 's default_w, decay 0.1542), desired retention 0.90, day-based mode (no minute learning steps, no fuzz): `FSRS` object next to `fsrsOpen`; unit-checked against ts-fsrs long-term mode (stability/difficulty/interval match). A wrong answer is asked again 5 cards later as an uncounted practice. Pool = all Refresher Terms Sets Math 1-6, PPE 1-8, MD 1-6 (`FSRS_DATA`, 1058 terms; Math Set 2 has a duplicate number so its key gets a `b` suffix). New terms per day 10/20/50/100 (local setting). Keys 1-4 rate.",
