@@ -53,6 +53,17 @@ service cloud.firestore {
       // if they log in again they start as a new account with a fresh 30-minute trial.)
       allow delete: if isAdmin();
 
+      // FSRS review progress (Refresher Terms): one doc, users/<uid>/fsrs/cards, field c = map of term key -> card array, u = last save time.
+      // Only the owner writes it; the admin can read it.
+      match /fsrs/{docId} {
+        allow read: if isAdmin() || (request.auth != null && request.auth.uid == userId);
+        allow create, update: if request.auth != null && request.auth.uid == userId
+          && docId == 'cards'
+          && request.resource.data.keys().hasOnly(['c', 'u'])
+          && request.resource.data.c is map && request.resource.data.c.size() <= 3000;
+        allow delete: if isAdmin();
+      }
+
       // Visit log shown in the admin calendar: one doc per day (id YYYY-MM-DD), field v = map of visits.
       // The visitor writes only their own log; the admin reads and deletes it.
       match /log/{day} {
