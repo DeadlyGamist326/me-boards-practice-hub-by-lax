@@ -290,6 +290,14 @@
 
 <script>
 const entries = {
+  "2026-12-12": {
+    stamp: "v1.4.21.15",
+    title: "FSRS review for all Refresher Terms, synced to the account",
+    body: [
+      "v1.4.21.15 (LAX 2026-12-12): FSRS REVIEW \u00b7 DUE TODAY button (row under TERMS MASTERY BUILDER in every subject's refresher rows and Quick Access) opens `view-fsrs`. Scheduler = FSRS-6 default parameters (taken from ts-fsrs 's default_w, decay 0.1542), desired retention 0.90, day-based mode (no minute learning steps, no fuzz): `FSRS` object next to `fsrsOpen`; unit-checked against ts-fsrs long-term mode (stability/difficulty/interval match). A wrong answer is asked again 5 cards later as an uncounted practice. Pool = all Refresher Terms Sets Math 1-6, PPE 1-8, MD 1-6 (`FSRS_DATA`, 1058 terms; Math Set 2 has a duplicate number so its key gets a `b` suffix). New terms per day 10/20/50/100 (local setting). Keys 1-4 rate.",
+      "Storage: localStorage `fsrsCardsV1` (+ `fsrsDirtyV1`); account sync = Firestore `users/<uid>/fsrs/cards` field `c` (key -> [due, stability, difficulty, reviews, lapses, last, first]) and `u`; pulled on open, merged by the newer review, pushed 1.5 s after each rating and when the tab hides. The gate exposes `window.__meFsrsCloud()`. NEW FIRESTORE RULE (firebase/firestore.rules, `match /fsrs/{docId}` under users) must be published or sync shows a message and stays on the device. Existing term quizzes, the Terms Mastery Builder, highlights and keys were not touched; ratings are only in the FSRS view.",
+    ],
+  },
   "2026-12-11": {
     stamp: "v1.4.21.0 – v1.4.21.14",
     title: "AERC BOOK Engineering Mechanics built; AERC BOOK MD sections switched to the Refresher way",
