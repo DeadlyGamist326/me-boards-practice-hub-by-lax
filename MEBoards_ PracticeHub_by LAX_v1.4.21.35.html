@@ -141947,7 +141947,11 @@ document.addEventListener('click', function (e) {
 <script>
 /* Admin-only highlight editor (Refresher Terms Sets and FSRS review). Highlights are exact character ranges of a field (question text or one answer choice). Edits are saved on this device (kwEditsV1), applied at load, and compiled into one copyable list. Data keywords (word match) stay as they are and are the starting point of a question's ranges. */
 (function () {
+  /* Baked highlights (the new baseline for everyone): key "sub|set|term" -> { q: ranges of the question, c: { choiceIndex: ranges } }. A term listed here ignores its old word-match keywords; unlisted terms keep them. */
+  var KWBAKE = {"math|1|66":{"c":{"3":[[13,24]]}},"math|1|99":{"q":[[89,93],[107,128],[136,149],[154,173]]},"math|2|74":{"c":{"1":[[4,21],[25,29]],"2":[[4,26]]}},"math|4|62":{"q":[[6,29],[37,53],[57,81],[96,104]]},"math|5|49":{"c":{"2":[[17,32]]}},"math|6|49":{"c":{"0":[[0,7]]}},"math|6|54":{"q":[[30,44]]},"md|1|42":{"q":[[81,85],[94,100],[104,113]],"c":{"0":[[9,29]]}},"md|1|45":{"q":[[60,93],[102,127]]},"md|2|41":{"c":{"1":[[3,17]]}},"md|2|51":{"q":[[44,50],[60,76],[92,115]]},"md|4|47":{"q":[[23,33],[38,43],[57,68]],"c":{"1":[[0,5]]}},"md|5|68":{"c":{"1":[[0,10],[26,30]]}},"md|6|36":{"q":[[4,21],[25,44],[57,58],[59,61]]},"md|6|48":{"q":[[12,19],[30,43],[47,57],[62,94]]},"md|6|62":{"q":[[0,8]],"c":{"3":[[8,23]]}},"md|6|64":{"c":{"0":[[8,12]]}},"md|6|76":{"q":[[17,38],[42,47],[72,81]],"c":{"1":[[0,20]]}},"md|6|88":{"q":[[6,13],[23,28],[43,64],[68,100]]},"ppe|1|31":{"q":[[6,14],[36,65]]},"ppe|1|64":{"q":[[5,14],[33,57]]},"ppe|1|69":{"q":[[13,23],[27,39],[49,73]]},"ppe|1|70":{"c":{"1":[[36,41]]}},"ppe|2|50":{"c":{"0":[[3,9],[21,25]]}},"ppe|3|56":{"c":{"2":[[0,11]]}},"ppe|3|59":{"q":[[6,10],[19,35],[44,62]]},"ppe|4|43":{"c":{"1":[[39,46]]}},"ppe|4|70":{"c":{"2":[[28,33]]}},"ppe|5|44":{"q":[[32,40],[45,62]]},"ppe|5|56":{"q":[[6,25],[34,48]],"c":{"2":[[0,5]]}},"ppe|7|59":{"q":[[13,38],[42,56]]},"ppe|7|64":{"q":[[6,16],[35,47]]},"ppe|7|65":{"q":[[13,42],[46,65]],"c":{"2":[[6,14]]}},"ppe|7|66":{"q":[[25,29],[41,79]],"c":{"1":[[6,8]]}},"ppe|7|74":{"c":{"2":[[0,10]]}},"ppe|8|67":{"c":{"1":[[0,7]]}},"ppe|8|78":{"q":[[28,47],[52,67]],"c":{"2":[]}}};
   var KEY = "kwEditsV1", edits = {}, editOn = false, panel, listBox, countEl, editBtn, copyBtn, KWR = {};
+  function bakedQ(sub, n, num) { var b = KWBAKE[sub + "|" + n + "|" + num]; return b && b.q ? b.q : null; }
+  function bakedC(sub, n, num, ci) { var b = KWBAKE[sub + "|" + n + "|" + num]; return b && b.c && b.c[ci] ? b.c[ci] : null; }
   try { edits = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { edits = {}; }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(edits)); } catch (e) {} }
   function isAdm() { return !!(window.__meAdm && window.__meAdm()); }
@@ -142053,18 +142057,22 @@ document.addEventListener('click', function (e) {
   function rangesOf(r) {
     var k = fieldKey(r);
     if (edits[k]) return edits[k].rng;
-    return r.kind === "choice" ? [] : fromKw(r.it.q, r.it.kw);
+    if (r.kind === "choice") return bakedC(r.sub, r.n, r.it.num, r.ci) || [];
+    return bakedQ(r.sub, r.n, r.it.num) || fromKw(r.it.q, r.it.kw);
   }
   /* ---- applying ---- */
   function installQ(it, rng) { KWR[it.q] = rng; if (rng.length && !it.kw) it.kw = "·"; }
   function applyAll() {
     var dirty = false;
+    Object.keys(KWBAKE).forEach(function (k) { var p = k.split("|"), it = KWBAKE[k].q && srcItem(p[0], p[1], p[2]); if (it && typeof it.q === "string") installQ(it, KWBAKE[k].q); });
     Object.keys(edits).forEach(function (k) {
       var p = k.split("|"), it = srcItem(p[0], p[1], p[2]), e = edits[k]; if (!it) return;
       var text = p[3] ? (it.choices || [])[+p[3].slice(1)] : it.q; if (typeof text !== "string") return;
       if (!e.rng) { e.rng = fromKw(text, e.kw); e.text = text; if (!p[3]) e.orig = e.orig || ""; delete e.kw; delete e.ct; dirty = true; }
       e.text = text; e.qt = it.q;
       var tr = trimR(text, e.rng); if (!same(tr, e.rng)) { e.rng = tr; dirty = true; }
+      var bk = p[3] ? bakedC(p[0], p[1], p[2], p[3].slice(1)) : bakedQ(p[0], p[1], p[2]);
+      if (bk && same(norm(e.rng.map(function (x) { return x.slice(); })), norm(bk.map(function (x) { return x.slice(); })))) { delete edits[k]; dirty = true; if (!p[3]) installQ(it, bk); return; }
       if (!p[3]) installQ(it, e.rng);
     });
     if (dirty) save();
@@ -142093,15 +142101,15 @@ document.addEventListener('click', function (e) {
   function applyChoices() {
     document.querySelectorAll('[id^="quiz-refresher-terms-"] .choice, .fb-choice').forEach(function (ch) {
       var cr = ownerOf(ch); if (!cr) return;
-      var ci = choiceIdx(ch, cr.it), e = ci >= 0 ? edits[cr.sub + "|" + cr.n + "|" + cr.it.num + "|C" + ci] : null, sig = e ? JSON.stringify(e.rng) : "";
+      var ci = choiceIdx(ch, cr.it), e = ci >= 0 ? edits[cr.sub + "|" + cr.n + "|" + cr.it.num + "|C" + ci] : null, rg = e ? e.rng : (ci >= 0 ? bakedC(cr.sub, cr.n, cr.it.num, ci) : null), sig = rg ? JSON.stringify(rg) : "";
       if ((ch.dataset.ckw || "") === sig) return;
-      ch.dataset.ckw = sig; markChoice(ch, e ? cr.it.choices[ci] : "", e ? e.rng : null);
+      ch.dataset.ckw = sig; markChoice(ch, rg ? cr.it.choices[ci] : "", rg);
     });
   }
   function schedApply() { clearTimeout(applyTimer); applyTimer = setTimeout(applyChoices, 60); }
   /* ---- editing ---- */
   function commit(r, rng) {
-    var k = fieldKey(r), text = fieldText(r), base = r.kind === "choice" ? [] : fromKw(text, edits[k] ? edits[k].orig : r.it.kw);
+    var k = fieldKey(r), text = fieldText(r), base = r.kind === "choice" ? (bakedC(r.sub, r.n, r.it.num, r.ci) || []) : (bakedQ(r.sub, r.n, r.it.num) || fromKw(text, edits[k] ? edits[k].orig : r.it.kw));
     rng = trimR(text, rng);
     if (same(rng, base)) delete edits[k];
     else edits[k] = { orig: edits[k] ? edits[k].orig : (r.kind === "choice" ? "" : (r.it.kw || "")), rng: rng, text: text, qt: r.it.q };
@@ -142178,7 +142186,7 @@ document.addEventListener('click', function (e) {
     if (!keys.length) return "";
     var out = ["HIGHLIGHT EDITS (exact character ranges of the field text; chars = start-end offsets, occurrence = which match of that exact text; bake into the data)"];
     keys.forEach(function (k) {
-      var p = k.split("|"), e = edits[k], text = e.text || "", base = p[3] ? [] : fromKw(text, e.orig);
+      var p = k.split("|"), e = edits[k], text = e.text || "", base = p[3] ? (bakedC(p[0], p[1], p[2], p[3].slice(1)) || []) : (bakedQ(p[0], p[1], p[2]) || fromKw(text, e.orig));
       var add = pieces(text, e.rng, base), rem = pieces(text, base, e.rng);
       out.push("", "Refresher Terms Set " + p[1] + " (" + NAMES[p[0]] + "), term " + p[2] + ", " + (p[3] ? "choice " + "ABCDEFGH"[+p[3].slice(1)] : "question") + ":");
       if (p[3]) out.push("  Question: " + (e.qt || ""));
@@ -142232,7 +142240,7 @@ document.addEventListener('click', function (e) {
   }
   window.__kwEditApply = applyAll;
   applyAll();
-  new MutationObserver(function () { if (Object.keys(edits).some(function (k) { return k.split("|")[3]; })) schedApply(); }).observe(document.body || document.documentElement, { childList: true, subtree: true });
+  new MutationObserver(function () { schedApply(); }).observe(document.body || document.documentElement, { childList: true, subtree: true });
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", build); else build();
 })();
 </script>
