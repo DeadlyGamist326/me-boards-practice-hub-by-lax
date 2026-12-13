@@ -141921,39 +141921,41 @@ document.addEventListener('click', function (e) {
     });
     return out.join("\n");
   }
+  function termCount() { var seen = {}; Object.keys(edits).forEach(function (k) { seen[k.split("|").slice(0, 3).join("|")] = 1; }); return Object.keys(seen).length; }
   function refresh() {
     if (!panel) return;
-    var c = Object.keys(edits).length, vis = isAdm();
+    var c = termCount(), vis = isAdm();
     panel.hidden = !vis; if (!vis) { document.body.classList.remove("kw-edit-on"); return; }
-    countEl.textContent = c + " edited"; listBox.value = compile();
-    editBtn.textContent = editOn ? "Editing: ON" : "Edit highlights"; editBtn.classList.toggle("on", editOn);
-    document.body.classList.toggle("kw-edit-on", editOn);
+    countEl.textContent = c; countEl.hidden = copyBtn.hidden = !c;
+    editBtn.classList.toggle("on", editOn); document.body.classList.toggle("kw-edit-on", editOn);
+    panel.classList.toggle("act", editOn || c > 0); listBox.value = compile();
   }
+  var copyBtn;
+  function mk(txt, title, fn) { var x = document.createElement("button"); x.type = "button"; x.textContent = txt; x.title = title; x.setAttribute("aria-label", title); x.onclick = fn; return x; }
   function build() {
     var st = document.createElement("style");
-    st.textContent = "#kw-edit-panel{position:fixed;right:10px;bottom:10px;z-index:99990;background:#fff;border:1px solid #999;border-radius:8px;padding:6px;font:12px sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.3);max-width:320px}" +
-      "#kw-edit-panel button{font:12px sans-serif;padding:3px 8px;margin:0 3px 3px 0;cursor:pointer}#kw-edit-panel button.on{background:#ffeb3b}" +
-      "#kw-edit-panel textarea{width:100%;height:120px;box-sizing:border-box;font:11px monospace;display:none}#kw-edit-panel.open textarea{display:block}" +
+    st.textContent = "#kw-edit-panel{position:fixed;left:6px;bottom:6px;z-index:99990;display:flex;flex-wrap:wrap;align-items:center;gap:3px;max-width:300px;opacity:.28;transition:opacity .15s}#kw-edit-panel:hover,#kw-edit-panel.act,#kw-edit-panel.more{opacity:1}" +
+      "#kw-edit-panel button{all:unset;box-sizing:border-box;min-width:22px;height:22px;line-height:22px;text-align:center;font:13px sans-serif;background:#fff;border:1px solid #aaa;border-radius:11px;cursor:pointer;padding:0 4px}#kw-edit-panel button.on{background:#ffeb3b;border-color:#c9b800}" +
+      "#kw-edit-panel .kw-n{font:600 12px sans-serif;min-width:18px;text-align:center;background:#fff;border:1px solid #aaa;border-radius:11px;height:22px;line-height:22px;padding:0 4px}#kw-edit-panel [hidden]{display:none!important}" +
+      "#kw-edit-panel .kw-more{display:none;gap:3px;width:100%}#kw-edit-panel.more .kw-more{display:flex}#kw-edit-panel textarea{display:none;width:280px;height:110px;box-sizing:border-box;font:11px monospace}#kw-edit-panel.open textarea{display:block}" +
       "body.kw-edit-on [id^=\"quiz-refresher-terms-\"] .question .q-kw{background:#ffeb3b!important;padding:0 2px!important;border-radius:2px!important}body.kw-edit-on .tm-term .tm-kw{background:#ffe58a}mark.ckw-mark{background:#ffeb3b;color:#000;padding:0 2px;border-radius:2px}body.kw-edit-on .q-text,body.kw-edit-on .tm-term{user-select:text}";
     document.head.appendChild(st);
     panel = document.createElement("div"); panel.id = "kw-edit-panel"; panel.hidden = true;
-    editBtn = document.createElement("button"); editBtn.type = "button"; editBtn.onclick = function () { editOn = !editOn; refresh(); };
-    countEl = document.createElement("span"); countEl.style.margin = "0 6px";
-    var showBtn = document.createElement("button"); showBtn.type = "button"; showBtn.textContent = "List"; showBtn.onclick = function () { panel.classList.toggle("open"); };
-    var copyBtn = document.createElement("button"); copyBtn.type = "button"; copyBtn.textContent = "Copy";
-    copyBtn.onclick = function () {
-      var t = compile(); if (!t) { copyBtn.textContent = "Nothing to copy"; setTimeout(function () { copyBtn.textContent = "Copy"; }, 1500); return; }
-      function ok() { copyBtn.textContent = "Copied"; setTimeout(function () { copyBtn.textContent = "Copy"; }, 1500); }
+    editBtn = mk("\u270E", "Highlights", function () { editOn = !editOn; refresh(); });
+    countEl = document.createElement("span"); countEl.className = "kw-n"; countEl.hidden = true;
+    copyBtn = mk("\u29C9", "Copy", function () {
+      var t = compile(); if (!t) return;
+      function ok() { copyBtn.textContent = "\u2713"; setTimeout(function () { copyBtn.textContent = "\u29C9"; }, 1200); }
       function fb() { listBox.value = t; panel.classList.add("open"); listBox.select(); try { document.execCommand("copy"); ok(); } catch (e) {} }
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, fb); else fb();
-    };
-    var clrBtn = document.createElement("button"); clrBtn.type = "button"; clrBtn.textContent = "Clear";
-    clrBtn.onclick = function () {
-      if (!Object.keys(edits).length || !confirm("Discard all highlight edits on this device? (reloads the page)")) return;
-      edits = {}; save(); location.reload();
-    };
+    });
+    copyBtn.hidden = true;
+    var moreBtn = mk("\u22EF", "More", function () { panel.classList.toggle("more"); if (!panel.classList.contains("more")) panel.classList.remove("open"); });
+    var more = document.createElement("div"); more.className = "kw-more";
+    more.append(mk("\u2630", "List", function () { panel.classList.toggle("open"); }),
+      mk("\u2715", "Clear", function () { if (!Object.keys(edits).length || !confirm("Discard all highlight edits on this device? (reloads the page)")) return; edits = {}; save(); location.reload(); }));
     listBox = document.createElement("textarea"); listBox.readOnly = true;
-    panel.append(editBtn, countEl, showBtn, copyBtn, clrBtn, listBox);
+    panel.append(editBtn, countEl, copyBtn, moreBtn, more, listBox);
     document.body.appendChild(panel); refresh();
     setInterval(refresh, 1500);
   }
