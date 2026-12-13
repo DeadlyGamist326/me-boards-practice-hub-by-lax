@@ -12398,7 +12398,7 @@ function renderQuizNow(containerId, data, quizLabel, timerLabelId, formulaOutlin
         if (pend) qText.appendChild(document.createTextNode(pend));
       };
       /* a question written as an array (standing fraction units) keeps its non-text pieces and highlights the text pieces */
-      if (typeof item.q === "string") kwWrite(item.q);
+      if (typeof item.q === "string") { const kr = window.__kwRangesFor && window.__kwRangesFor(item.q); if (kr) window.__kwPaint(qText, item.q, kr, "q-kw"); else kwWrite(item.q); }
       else item.q.forEach(seg => { if (typeof seg === "string") kwWrite(seg); else appendQuestionContent(qText, [seg]); });
     } else {
       appendQuestionContent(qText, item.q);
@@ -61934,6 +61934,7 @@ function tmbNext() {
 function tmbHighlight(el, text, kw) {
   el.textContent = "";
   if (!kw) { el.textContent = text; return; }
+  { const kr = window.__kwRangesFor && window.__kwRangesFor(text); if (kr) { window.__kwPaint(el, text, kr, "tm-kw"); return; } }
   const kwSet = new Set(kw.toLowerCase().split(/\s+/));
   let run = [], pend = "";
   const flush = () => { if (!run.length) return; const m = document.createElement("mark"); m.className = "tm-kw"; m.textContent = run.join(""); el.appendChild(m); run = []; };
@@ -141941,9 +141942,9 @@ document.addEventListener('click', function (e) {
 });
 </script>
 <script>
-/* Admin-only keyword highlight editor (Refresher Terms Sets and FSRS review). Edits are saved on this device (kwEditsV1), applied to the term data at load, and compiled into one copyable list. */
+/* Admin-only highlight editor (Refresher Terms Sets and FSRS review). Highlights are exact character ranges of a field (question text or one answer choice). Edits are saved on this device (kwEditsV1), applied at load, and compiled into one copyable list. Data keywords (word match) stay as they are and are the starting point of a question's ranges. */
 (function () {
-  var KEY = "kwEditsV1", edits = {}, editOn = false, panel, listBox, countEl, editBtn;
+  var KEY = "kwEditsV1", edits = {}, editOn = false, panel, listBox, countEl, editBtn, copyBtn, KWR = {};
   try { edits = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { edits = {}; }
   function save() { try { localStorage.setItem(KEY, JSON.stringify(edits)); } catch (e) {} }
   function isAdm() { return !!(window.__meAdm && window.__meAdm()); }
@@ -141954,6 +141955,39 @@ document.addEventListener('click', function (e) {
     try { var arr = FSRS_DATA[sub][n]() || []; for (var i = 0; i < arr.length; i++) if (String(arr[i].num) === String(num)) return arr[i]; } catch (e) {}
     return null;
   }
+  /* ---- ranges ---- */
+  function fromKw(text, kw) {
+    var set = new Set(words(kw)), out = [], re = /\S+/g, m, cur = null;
+    while ((m = re.exec(text))) {
+      if (set.has(core(m[0]))) { if (cur) cur[1] = m.index + m[0].length; else { cur = [m.index, m.index + m[0].length]; out.push(cur); } }
+      else cur = null;
+    }
+    return out;
+  }
+  function norm(r) {
+    r = r.filter(function (x) { return x[1] > x[0]; }).sort(function (a, b) { return a[0] - b[0]; });
+    var out = [];
+    r.forEach(function (x) { var l = out[out.length - 1]; if (l && x[0] <= l[1]) l[1] = Math.max(l[1], x[1]); else out.push([x[0], x[1]]); });
+    return out;
+  }
+  function addR(r, s, e) { return norm(r.concat([[s, e]])); }
+  function remR(r, s, e) { var out = []; r.forEach(function (x) { if (x[1] <= s || x[0] >= e) out.push(x); else { if (x[0] < s) out.push([x[0], s]); if (x[1] > e) out.push([e, x[1]]); } }); return out; }
+  function covered(r, s, e) { return r.some(function (x) { return x[0] <= s && x[1] >= e; }); }
+  function toggleR(r, s, e) { return covered(r, s, e) ? remR(r, s, e) : addR(r, s, e); }
+  function same(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
+  /* ---- painting ---- */
+  function paint(el, text, ranges, cls, skipFirst) {
+    if (skipFirst) { var f = el.firstChild; while (f && f.nextSibling) el.removeChild(f.nextSibling); } else el.textContent = "";
+    var pos = 0;
+    norm(ranges).forEach(function (x) {
+      if (x[0] > pos) el.appendChild(document.createTextNode(text.slice(pos, x[0])));
+      var m = document.createElement("mark"); m.className = cls; m.textContent = text.slice(x[0], x[1]); el.appendChild(m); pos = x[1];
+    });
+    if (pos < text.length) el.appendChild(document.createTextNode(text.slice(pos)));
+  }
+  window.__kwRangesFor = function (text) { return Object.prototype.hasOwnProperty.call(KWR, text) ? KWR[text] : null; };
+  window.__kwPaint = function (el, text, ranges, cls) { paint(el, text, ranges, cls, cls === "q-kw"); };
+  /* ---- DOM field mapping ---- */
   function rootOf(el) { while (el && !(el.id && /^quiz-refresher-terms-(math|ppe|md)-\d+$/.test(el.id))) el = el.parentElement; return el; }
   function ownerOf(ch) {
     var box = rootOf(ch);
@@ -141963,117 +141997,193 @@ document.addEventListener('click', function (e) {
       var it = arr[parseInt(qb.id.split("-question-")[1], 10)]; return it ? { sub: m[1], n: +m[2], it: it } : null;
     }
     var w = ch.closest(".tmb-card"), tt = w && w.querySelector(".tm-term");
-    if (tt && tt._it && tt._it.sub) { var s = srcItem(tt._it.sub, tt._it.set, tt._it.num); return s ? { sub: tt._it.sub, n: tt._it.set, it: s } : null; }
+    if (tt && tt._it && tt._it.sub) { var s = srcItem(tt._it.sub, tt._it.set, tt._it.num); return s ? { sub: tt._it.sub, n: tt._it.set, it: s, pool: tt._it } : null; }
     return null;
   }
-  function chText(ch) { var t = ch.textContent.replace(/\s+/g, " ").trim(); return t.replace(/^[A-Ha-h]\.\s*/, ""); }
+  function chText(ch) { return ch.textContent.replace(/\s+/g, " ").trim().replace(/^[A-Ha-h]\.\s*/, ""); }
   function choiceIdx(ch, it) {
     var t = chText(ch), a = it.choices || [];
     for (var i = 0; i < a.length; i++) if (typeof a[i] === "string" && a[i].replace(/\s+/g, " ").trim() === t) return i;
     return -1;
   }
-  function markChoice(ch, kwStr) {
+  function resolve(node) {
+    var el = node && (node.nodeType === 1 ? node : node.parentElement); if (!el) return null;
+    var ch = el.closest(".choice, .fb-choice");
+    if (ch) { var cr = ownerOf(ch); if (!cr) return null; var ci = choiceIdx(ch, cr.it); return ci < 0 ? null : { el: ch, sub: cr.sub, n: cr.n, it: cr.it, pool: cr.pool, kind: "choice", ci: ci }; }
+    var qt = el.closest(".q-text"), box = qt && rootOf(qt);
+    if (qt && box) {
+      var m = /^quiz-refresher-terms-(math|ppe|md)-(\d+)$/.exec(box.id), qb = qt.closest(".question"); if (!m || !qb) return null;
+      var arr = []; try { arr = FSRS_DATA[m[1]][+m[2]]() || []; } catch (e) {}
+      var it = arr[parseInt(qb.id.split("-question-")[1], 10)]; return it && typeof it.q === "string" ? { el: qt, sub: m[1], n: +m[2], it: it, kind: "quiz" } : null;
+    }
+    var tt = el.closest(".tm-term");
+    if (tt && tt._it && tt._it.sub) { var s = srcItem(tt._it.sub, tt._it.set, tt._it.num); return s && typeof s.q === "string" ? { el: tt, sub: tt._it.sub, n: tt._it.set, it: s, pool: tt._it, kind: "fsrs" } : null; }
+    return null;
+  }
+  function fieldText(r) { return r.kind === "choice" ? r.it.choices[r.ci] : r.it.q; }
+  function fieldKey(r) { return r.sub + "|" + r.n + "|" + r.it.num + (r.kind === "choice" ? "|C" + r.ci : ""); }
+  /* text nodes that make up the field, and how many leading characters of the first one are not field text (choice label) */
+  function fieldNodes(r) {
+    var w = document.createTreeWalker(r.el, NodeFilter.SHOW_TEXT), nodes = [], n, skip = 0, first = true, numSpan = r.kind === "quiz" ? r.el.firstChild : null;
+    while ((n = w.nextNode())) {
+      if (numSpan && numSpan.nodeType === 1 && numSpan.contains(n)) continue;
+      if (first && r.kind === "choice") { var lm = /^[A-Ha-h]\.\s*/.exec(n.nodeValue); skip = lm ? lm[0].length : 0; }
+      first = false; nodes.push(n);
+    }
+    return { nodes: nodes, skip: skip };
+  }
+  function offsetOf(r, fn, cont, off) {
+    var total = 0;
+    for (var i = 0; i < fn.nodes.length; i++) {
+      var t = fn.nodes[i], sk = i === 0 ? fn.skip : 0, len = t.nodeValue.length - sk;
+      if (cont === t) return total + Math.max(0, Math.min(off - sk, len));
+      var rg = document.createRange(); rg.selectNodeContents(t);
+      var c = rg.comparePoint(cont, off);
+      if (c < 0) return total;
+      total += len;
+    }
+    return total;
+  }
+  function rangesOf(r) {
+    var k = fieldKey(r);
+    if (edits[k]) return edits[k].rng;
+    return r.kind === "choice" ? [] : fromKw(r.it.q, r.it.kw);
+  }
+  /* ---- applying ---- */
+  function installQ(it, rng) { KWR[it.q] = rng; if (rng.length && !it.kw) it.kw = "·"; }
+  function applyAll() {
+    var dirty = false;
+    Object.keys(edits).forEach(function (k) {
+      var p = k.split("|"), it = srcItem(p[0], p[1], p[2]), e = edits[k]; if (!it) return;
+      var text = p[3] ? (it.choices || [])[+p[3].slice(1)] : it.q; if (typeof text !== "string") return;
+      if (!e.rng) { e.rng = fromKw(text, e.kw); e.text = text; if (!p[3]) e.orig = e.orig || ""; delete e.kw; delete e.ct; dirty = true; }
+      e.text = text; e.qt = it.q;
+      if (!p[3]) installQ(it, e.rng);
+    });
+    if (dirty) save();
+  }
+  function markChoice(ch, text, rng) {
     ch.querySelectorAll("mark.ckw-mark").forEach(function (m) { m.replaceWith(document.createTextNode(m.textContent)); });
     ch.normalize();
-    var kw = new Set(words(kwStr)); if (!kw.size) return;
-    var walker = document.createTreeWalker(ch, NodeFilter.SHOW_TEXT), nodes = [], n, first = true;
-    while ((n = walker.nextNode())) { if (first) { first = false; var lm = /^[A-Ha-h]\.\s*/.exec(n.nodeValue); if (lm) { if (lm[0].length >= n.nodeValue.length) continue; n = n.splitText(lm[0].length); walker.currentNode = n; } } nodes.push(n); }
-    nodes.forEach(function (tn) {
-      var parts = tn.nodeValue.split(/(\s+)/), hit = false, frag = document.createDocumentFragment(), run = [], pend = "";
-      function flush() { if (!run.length) return; var m = document.createElement("mark"); m.className = "ckw-mark"; m.textContent = run.join(""); frag.appendChild(m); run = []; }
-      parts.forEach(function (w) {
-        if (/^\s+$/.test(w) || w === "") { pend += w; return; }
-        if (kw.has(core(w))) { hit = true; if (run.length) run.push(pend + w); else { if (pend) frag.appendChild(document.createTextNode(pend)); run.push(w); } pend = ""; }
-        else { flush(); frag.appendChild(document.createTextNode(pend + w)); pend = ""; }
+    if (!rng || !rng.length) return;
+    var r = { el: ch, kind: "choice" }, fn = fieldNodes(r), acc = 0, joined = fn.nodes.map(function (t, i) { return t.nodeValue.slice(i === 0 ? fn.skip : 0); }).join("");
+    if (joined !== text) return;
+    fn.nodes.slice().forEach(function (t, i) {
+      var sk = i === 0 ? fn.skip : 0, v = t.nodeValue.slice(sk), a0 = acc, a1 = acc + v.length; acc = a1;
+      var hit = rng.filter(function (x) { return x[0] < a1 && x[1] > a0; }); if (!hit.length) return;
+      var frag = document.createDocumentFragment(), pos = 0;
+      if (sk) frag.appendChild(document.createTextNode(t.nodeValue.slice(0, sk)));
+      hit.forEach(function (x) {
+        var s = Math.max(x[0], a0) - a0, e = Math.min(x[1], a1) - a0;
+        if (s > pos) frag.appendChild(document.createTextNode(v.slice(pos, s)));
+        var m = document.createElement("mark"); m.className = "ckw-mark"; m.textContent = v.slice(s, e); frag.appendChild(m); pos = e;
       });
-      flush(); if (pend) frag.appendChild(document.createTextNode(pend));
-      if (hit) tn.parentNode.replaceChild(frag, tn);
+      if (pos < v.length) frag.appendChild(document.createTextNode(v.slice(pos)));
+      t.parentNode.replaceChild(frag, t);
     });
   }
   var applyTimer = 0;
   function applyChoices() {
-    document.querySelectorAll('[id^="quiz-refresher-terms-"] .choice, #tmb-stage .fb-choice, .fb-choice').forEach(function (ch) {
+    document.querySelectorAll('[id^="quiz-refresher-terms-"] .choice, .fb-choice').forEach(function (ch) {
       var cr = ownerOf(ch); if (!cr) return;
-      var ci = choiceIdx(ch, cr.it), e = ci >= 0 ? edits[cr.sub + "|" + cr.n + "|" + cr.it.num + "|C" + ci] : null, sig = e ? e.kw : "";
+      var ci = choiceIdx(ch, cr.it), e = ci >= 0 ? edits[cr.sub + "|" + cr.n + "|" + cr.it.num + "|C" + ci] : null, sig = e ? JSON.stringify(e.rng) : "";
       if ((ch.dataset.ckw || "") === sig) return;
-      ch.dataset.ckw = sig; markChoice(ch, sig);
+      ch.dataset.ckw = sig; markChoice(ch, e ? cr.it.choices[ci] : "", e ? e.rng : null);
     });
   }
   function schedApply() { clearTimeout(applyTimer); applyTimer = setTimeout(applyChoices, 60); }
-  function applyAll() {
-    Object.keys(edits).forEach(function (k) { var p = k.split("|"); if (p[3]) return; var it = srcItem(p[0], p[1], p[2]); if (it) it.kw = edits[k].kw; });
+  /* ---- editing ---- */
+  function commit(r, rng) {
+    var k = fieldKey(r), text = fieldText(r), base = r.kind === "choice" ? [] : fromKw(text, edits[k] ? edits[k].orig : r.it.kw);
+    rng = norm(rng);
+    if (same(rng, base)) delete edits[k];
+    else edits[k] = { orig: edits[k] ? edits[k].orig : (r.kind === "choice" ? "" : (r.it.kw || "")), rng: rng, text: text, qt: r.it.q };
+    save();
+    if (r.kind === "choice") { r.el.dataset.ckw = "x"; applyChoices(); }
+    else { installQ(r.it, rng); if (r.pool) r.pool.kw = r.it.kw; paint(r.el, text, rng, r.kind === "quiz" ? "q-kw" : "tm-kw", r.kind === "quiz"); }
+    refresh();
   }
-  function resolve(node) {
-    var el = node && (node.nodeType === 1 ? node : node.parentElement); if (!el) return null;
-    var ch = el.closest(".choice, .fb-choice");
-    if (ch) { var cr = ownerOf(ch); return cr ? { el: ch, sub: cr.sub, n: cr.n, it: cr.it, kind: "choice", ci: choiceIdx(ch, cr.it) } : null; }
-    var qt = el.closest(".q-text"), box = qt && rootOf(qt);
-    if (qt && box) {
-      var m = /^quiz-refresher-terms-(math|ppe|md)-(\d+)$/.exec(box.id), qb = qt.closest(".question");
-      if (!m || !qb) return null;
-      var idx = parseInt(qb.id.split("-question-")[1], 10), arr = []; try { arr = FSRS_DATA[m[1]][+m[2]]() || []; } catch (e) {}
-      var it = arr[idx]; return it ? { el: qt, sub: m[1], n: +m[2], it: it, kind: "quiz" } : null;
-    }
-    var tt = el.closest(".tm-term");
-    if (tt && tt._it && tt._it.sub) { var s = srcItem(tt._it.sub, tt._it.set, tt._it.num); return s ? { el: tt, sub: tt._it.sub, n: tt._it.set, it: s, pool: tt._it, kind: "fsrs" } : null; }
-    return null;
-  }
-  function paint(r) {
-    var kw = new Set(words(r.it.kw)), text = r.it.q;
-    if (r.kind === "quiz") { var first = r.el.firstChild; while (first && first.nextSibling) r.el.removeChild(first.nextSibling); }
-    else r.el.textContent = "";
-    var run = [], pend = "", cls = r.kind === "quiz" ? "q-kw" : "tm-kw";
-    function flush() { if (!run.length) return; var m = document.createElement("mark"); m.className = cls; m.textContent = run.join(""); r.el.appendChild(m); run = []; }
-    text.split(/(\s+)/).forEach(function (w) {
-      if (/^\s+$/.test(w) || w === "") { pend += w; return; }
-      if (kw.has(core(w))) { if (run.length) run.push(pend + w); else { if (pend) r.el.appendChild(document.createTextNode(pend)); run.push(w); } pend = ""; }
-      else { flush(); r.el.appendChild(document.createTextNode(pend + w)); pend = ""; }
-    });
-    flush(); if (pend) r.el.appendChild(document.createTextNode(pend));
+  function toggleRange(r, s, e) {
+    var text = fieldText(r);
+    while (s < e && /\s/.test(text[s])) s++; while (e > s && /\s/.test(text[e - 1])) e--;
+    if (e <= s) return;
+    commit(r, toggleR(rangesOf(r), s, e));
   }
   function onSelect() {
     if (!editOn || !isAdm()) return;
     var sel = window.getSelection(); if (!sel || sel.isCollapsed || !sel.rangeCount) return;
-    var a = resolve(sel.anchorNode), b = resolve(sel.focusNode);
+    var rg = sel.getRangeAt(0), a = resolve(rg.startContainer), b = resolve(rg.endContainer);
     if (!a || !b || a.el !== b.el) return;
-    var toks = []; var stxt = sel.toString(); if (a.kind === "choice") stxt = stxt.replace(/^\s*[A-Ha-h]\.\s+/, ""); stxt.split(/\s+/).forEach(function (w) { var c = core(w); if (c && !/^\d+$/.test(c) && toks.indexOf(c) < 0) toks.push(c); });
-    if (!toks.length) return;
-    sel.removeAllRanges(); toggle(a, toks);
+    var fn = fieldNodes(a), s = offsetOf(a, fn, rg.startContainer, rg.startOffset), e = offsetOf(a, fn, rg.endContainer, rg.endOffset);
+    sel.removeAllRanges(); toggleRange(a, s, e);
   }
-  function toggle(a, toks) {
-    var sel = window.getSelection();
-    if (a.kind === "choice") {
-      if (a.ci < 0) return;
-      var ck = a.sub + "|" + a.n + "|" + a.it.num + "|C" + a.ci, cw = edits[ck] ? words(edits[ck].kw) : [], cs = new Set(cw);
-      if (toks.every(function (t) { return cs.has(t); })) cw = cw.filter(function (t) { return toks.indexOf(t) < 0; });
-      else toks.forEach(function (t) { if (!cs.has(t)) cw.push(t); });
-      if (cw.length) edits[ck] = { orig: "", kw: cw.join(" "), q: a.it.choices[a.ci], ct: a.it.q }; else delete edits[ck];
-      save(); sel.removeAllRanges(); a.el.dataset.ckw = "x"; applyChoices(); refresh(); return;
+  function caretAt(x, y) {
+    var n, off;
+    if (document.caretPositionFromPoint) { var cp = document.caretPositionFromPoint(x, y); if (cp) { n = cp.offsetNode; off = cp.offset; } }
+    else if (document.caretRangeFromPoint) { var cr = document.caretRangeFromPoint(x, y); if (cr) { n = cr.startContainer; off = cr.startOffset; } }
+    return n && n.nodeType === 3 ? { node: n, off: off } : null;
+  }
+  var down = null;
+  document.addEventListener("mousedown", function (e) { down = editOn ? { x: e.clientX, y: e.clientY } : null; }, true);
+  document.addEventListener("mouseup", function () { setTimeout(onSelect, 0); });
+  document.addEventListener("touchend", function () { setTimeout(onSelect, 400); });
+  /* a plain click toggles the word under it; a press-and-drag over the text inside a button (where browsers do not select text) highlights the dragged range */
+  document.addEventListener("click", function (e) {
+    if (!editOn || !isAdm() || !e.target.closest) return;
+    var onCh = e.target.closest(".choice, .fb-choice");
+    if (onCh) { e.stopPropagation(); e.preventDefault(); }
+    if (!(onCh || e.target.closest(".q-text, .tm-term"))) return;
+    var sl = window.getSelection(); if (sl && !sl.isCollapsed) return;
+    var c1 = caretAt(e.clientX, e.clientY); if (!c1) return;
+    var r = resolve(c1.node); if (!r) return;
+    var fn = fieldNodes(r), text = fieldText(r), p1 = offsetOf(r, fn, c1.node, c1.off), s, en;
+    var c0 = down && (Math.abs(down.x - e.clientX) > 4 || Math.abs(down.y - e.clientY) > 4) ? caretAt(down.x, down.y) : null;
+    var r0 = c0 && resolve(c0.node);
+    if (r0 && r0.el === r.el) { var p0 = offsetOf(r, fn, c0.node, c0.off); s = Math.min(p0, p1); en = Math.max(p0, p1); }
+    else {
+      s = p1; en = p1;
+      while (s > 0 && !/\s/.test(text[s - 1])) s--; while (en < text.length && !/\s/.test(text[en])) en++;
+      while (s < en && !/[A-Za-z0-9]/.test(text[s])) s++; while (en > s && !/[A-Za-z0-9]/.test(text[en - 1])) en--;
+      if (/^[A-Ha-h]\.$/.test(c1.node.nodeValue.trim().split(/\s+/)[0]) && r.kind === "choice" && p1 < 0) return;
     }
-    var kw = words(a.it.kw), set = new Set(kw), allIn = toks.every(function (t) { return set.has(t); });
-    if (allIn) kw = kw.filter(function (t) { return toks.indexOf(t) < 0; });
-    else toks.forEach(function (t) { if (!set.has(t)) kw.push(t); });
-    var key = a.sub + "|" + a.n + "|" + a.it.num, orig = edits[key] ? edits[key].orig : (a.it.kw || "");
-    a.it.kw = kw.join(" ");
-    if (words(orig).sort().join(" ") === kw.slice().sort().join(" ")) delete edits[key]; else edits[key] = { orig: orig, kw: a.it.kw, q: a.it.q };
-    if (a.pool) a.pool.kw = a.it.kw;
-    save(); sel.removeAllRanges(); paint(a); refresh();
+    if (en > s) toggleRange(r, s, en);
+  }, true);
+  /* ---- compile ---- */
+  function pieces(text, a, b) {
+    var inB = new Array(text.length + 1).fill(false), out = [], i;
+    b.forEach(function (x) { for (i = x[0]; i < x[1]; i++) inB[i] = true; });
+    a.forEach(function (x) {
+      var s = null;
+      for (i = x[0]; i <= x[1]; i++) {
+        var on = i < x[1] && !inB[i];
+        if (on && s === null) s = i; if (!on && s !== null) { out.push([s, i]); s = null; }
+      }
+    });
+    return out;
+  }
+  function desc(text, x) {
+    var sub = text.slice(x[0], x[1]), n = 1, from = 0, at;
+    while ((at = text.indexOf(sub, from)) >= 0 && at < x[0]) { n++; from = at + 1; }
+    return '"' + sub + '" (chars ' + x[0] + "-" + x[1] + ", occurrence " + n + ")";
   }
   function compile() {
-    var keys = Object.keys(edits).sort(function (x, y) { var a = x.split("|"), b = y.split("|"); return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : (a[1] - b[1]) || (parseFloat(a[2]) - parseFloat(b[2])); });
+    var keys = Object.keys(edits).sort(function (x, y) { var a = x.split("|"), b = y.split("|"); return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : (a[1] - b[1]) || (parseFloat(a[2]) - parseFloat(b[2])) || ((a[3] || "") < (b[3] || "") ? -1 : 1); });
     if (!keys.length) return "";
-    var out = ["KEYWORD HIGHLIGHT EDITS (bake into the kw field of each term)"];
+    var out = ["HIGHLIGHT EDITS (exact character ranges of the field text; chars = start-end offsets, occurrence = which match of that exact text; bake into the data)"];
     keys.forEach(function (k) {
-      var p = k.split("|"), e = edits[k], o = new Set(words(e.orig)), n = new Set(words(e.kw));
-      if (p[3]) { out.push("", "Refresher Terms Set " + p[1] + " (" + NAMES[p[0]] + "), term " + p[2] + ", choice " + "ABCDEFGH"[+p[3].slice(1)] + ":", "  Choice text: " + e.q, "  Highlight these words in the choice: " + e.kw); return; }
-      var add = words(e.kw).filter(function (w) { return !o.has(w); }), rem = words(e.orig).filter(function (w) { return !n.has(w); });
-      out.push("", "Refresher Terms Set " + p[1] + " (" + NAMES[p[0]] + "), term " + p[2] + ":", "  Text: " + e.q);
-      if (add.length) out.push("  Highlight (add): " + add.join(" "));
-      if (rem.length) out.push("  Un-highlight (remove): " + rem.join(" "));
-      out.push("  New kw: \"" + e.kw + "\"", "  Old kw: \"" + e.orig + "\"");
+      var p = k.split("|"), e = edits[k], text = e.text || "", base = p[3] ? [] : fromKw(text, e.orig);
+      var add = pieces(text, e.rng, base), rem = pieces(text, base, e.rng);
+      out.push("", "Refresher Terms Set " + p[1] + " (" + NAMES[p[0]] + "), term " + p[2] + ", " + (p[3] ? "choice " + "ABCDEFGH"[+p[3].slice(1)] : "question") + ":");
+      if (p[3]) out.push("  Question: " + (e.qt || ""));
+      out.push("  Text: " + text);
+      if (add.length) out.push("  Highlight (add): " + add.map(function (x) { return desc(text, x); }).join("; "));
+      if (rem.length) out.push("  Un-highlight (remove): " + rem.map(function (x) { return desc(text, x); }).join("; "));
+      out.push("  Final highlighted: " + (e.rng.length ? e.rng.map(function (x) { return desc(text, x); }).join("; ") : "(none)"));
+      if (!p[3]) out.push("  Old kw (word match): \"" + (e.orig || "") + "\"");
     });
     return out.join("\n");
   }
+  /* ---- panel ---- */
   function termCount() { var seen = {}; Object.keys(edits).forEach(function (k) { seen[k.split("|").slice(0, 3).join("|")] = 1; }); return Object.keys(seen).length; }
   function refresh() {
     if (!panel) return;
@@ -142083,7 +142193,6 @@ document.addEventListener('click', function (e) {
     editBtn.classList.toggle("on", editOn); document.body.classList.toggle("kw-edit-on", editOn);
     panel.classList.toggle("act", editOn || c > 0); listBox.value = compile();
   }
-  var copyBtn;
   function mk(txt, title, fn) { var x = document.createElement("button"); x.type = "button"; x.textContent = txt; x.title = title; x.setAttribute("aria-label", title); x.onclick = fn; return x; }
   function build() {
     var st = document.createElement("style");
@@ -142091,53 +142200,32 @@ document.addEventListener('click', function (e) {
       "#kw-edit-panel button{all:unset;box-sizing:border-box;min-width:22px;height:22px;line-height:22px;text-align:center;font:13px sans-serif;background:#fff;border:1px solid #aaa;border-radius:11px;cursor:pointer;padding:0 4px}#kw-edit-panel button.on{background:#ffeb3b;border-color:#c9b800}" +
       "#kw-edit-panel .kw-n{font:600 12px sans-serif;min-width:18px;text-align:center;background:#fff;border:1px solid #aaa;border-radius:11px;height:22px;line-height:22px;padding:0 4px}#kw-edit-panel [hidden]{display:none!important}" +
       "#kw-edit-panel .kw-more{display:none;gap:3px;width:100%}#kw-edit-panel.more .kw-more{display:flex}#kw-edit-panel textarea{display:none;width:280px;height:110px;box-sizing:border-box;font:11px monospace}#kw-edit-panel.open textarea{display:block}" +
-      "body.kw-edit-on [id^=\"quiz-refresher-terms-\"] .question .q-kw{background:#ffeb3b!important;padding:0 2px!important;border-radius:2px!important}body.kw-edit-on .tm-term .tm-kw{background:#ffe58a}mark.ckw-mark{background:none;color:inherit;padding:0}body.kw-edit-on mark.ckw-mark,.question.kw-ans mark.ckw-mark,.tmb-card[data-done] mark.ckw-mark{background:#ffeb3b;color:#000;padding:0 2px;border-radius:2px}body.kw-edit-on .q-text,body.kw-edit-on .tm-term,body.kw-edit-on .choice,body.kw-edit-on .fb-choice{user-select:text;-webkit-user-select:text}";
+      "body.kw-edit-on [id^=\"quiz-refresher-terms-\"] .question .q-kw{background:#ffeb3b!important;padding:0 2px!important;border-radius:2px!important}body.kw-edit-on .tm-term .tm-kw{background:#ffe58a}" +
+      "mark.ckw-mark{background:none;color:inherit;padding:0}body.kw-edit-on mark.ckw-mark,.question.kw-ans mark.ckw-mark,.tmb-card[data-done] mark.ckw-mark{background:#ffeb3b;color:#000;padding:0 2px;border-radius:2px}" +
+      "body.kw-edit-on .q-text,body.kw-edit-on .tm-term,body.kw-edit-on .choice,body.kw-edit-on .fb-choice{user-select:text;-webkit-user-select:text}";
     document.head.appendChild(st);
     panel = document.createElement("div"); panel.id = "kw-edit-panel"; panel.hidden = true;
-    editBtn = mk("\u270E", "Highlights", function () { editOn = !editOn; refresh(); });
+    editBtn = mk("✎", "Highlights", function () { editOn = !editOn; refresh(); });
     countEl = document.createElement("span"); countEl.className = "kw-n"; countEl.hidden = true;
-    copyBtn = mk("\u29C9", "Copy", function () {
+    copyBtn = mk("⧉", "Copy", function () {
       var t = compile(); if (!t) return;
-      function ok() { copyBtn.textContent = "\u2713"; setTimeout(function () { copyBtn.textContent = "\u29C9"; }, 1200); }
+      function ok() { copyBtn.textContent = "✓"; setTimeout(function () { copyBtn.textContent = "⧉"; }, 1200); }
       function fb() { listBox.value = t; panel.classList.add("open"); listBox.select(); try { document.execCommand("copy"); ok(); } catch (e) {} }
       if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, fb); else fb();
     });
     copyBtn.hidden = true;
-    var moreBtn = mk("\u22EF", "More", function () { panel.classList.toggle("more"); if (!panel.classList.contains("more")) panel.classList.remove("open"); });
+    var moreBtn = mk("⋯", "More", function () { panel.classList.toggle("more"); if (!panel.classList.contains("more")) panel.classList.remove("open"); });
     var more = document.createElement("div"); more.className = "kw-more";
-    more.append(mk("\u2630", "List", function () { panel.classList.toggle("open"); }),
-      mk("\u2715", "Clear", function () { if (!Object.keys(edits).length || !confirm("Discard all highlight edits on this device? (reloads the page)")) return; edits = {}; save(); location.reload(); }));
+    more.append(mk("☰", "List", function () { panel.classList.toggle("open"); }),
+      mk("✕", "Clear", function () { if (!Object.keys(edits).length || !confirm("Discard all highlight edits on this device? (reloads the page)")) return; edits = {}; save(); location.reload(); }));
     listBox = document.createElement("textarea"); listBox.readOnly = true;
     panel.append(editBtn, countEl, copyBtn, moreBtn, more, listBox);
     document.body.appendChild(panel); refresh();
     setInterval(refresh, 1500);
   }
   window.__kwEditApply = applyAll;
-  /* a plain click (no drag) on a word toggles that word; this also works inside the FSRS choice buttons, where browsers do not start a text selection */
-  function wordAt(x, y) {
-    var n, off;
-    if (document.caretPositionFromPoint) { var cp = document.caretPositionFromPoint(x, y); if (cp) { n = cp.offsetNode; off = cp.offset; } }
-    else if (document.caretRangeFromPoint) { var cr = document.caretRangeFromPoint(x, y); if (cr) { n = cr.startContainer; off = cr.startOffset; } }
-    if (!n || n.nodeType !== 3) return null;
-    var t = n.nodeValue, i = Math.min(off, t.length), st = i, en = i;
-    while (st > 0 && !/\s/.test(t[st - 1])) st--; while (en < t.length && !/\s/.test(t[en])) en++;
-    var raw = t.slice(st, en); return { node: n, w: core(raw), raw: raw };
-  }
-  document.addEventListener("click", function (e) {
-    if (!editOn || !isAdm() || !e.target.closest) return;
-    var onCh = e.target.closest(".choice, .fb-choice");
-    if (onCh) { e.stopPropagation(); e.preventDefault(); }
-    if (!(onCh || e.target.closest(".q-text, .tm-term"))) return;
-    var sl = window.getSelection(); if (sl && !sl.isCollapsed) return;
-    var hit = wordAt(e.clientX, e.clientY); if (!hit || !hit.w || /^\d+$/.test(hit.w)) return;
-    var r = resolve(hit.node); if (!r) return;
-    if (/^[A-Ha-h]\.$/.test(hit.raw)) return;
-    toggle(r, [hit.w]);
-  }, true);
-  new MutationObserver(function () { if (Object.keys(edits).some(function (k) { return k.split("|")[3]; })) schedApply(); }).observe(document.body || document.documentElement, { childList: true, subtree: true });
   applyAll();
-  document.addEventListener("mouseup", function () { setTimeout(onSelect, 0); });
-  document.addEventListener("touchend", function () { setTimeout(onSelect, 400); });
+  new MutationObserver(function () { if (Object.keys(edits).some(function (k) { return k.split("|")[3]; })) schedApply(); }).observe(document.body || document.documentElement, { childList: true, subtree: true });
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", build); else build();
 })();
 </script>
