@@ -62361,12 +62361,12 @@ function fsrsCard(cur) {
   // Rating bar (not for repeats): on the card from the start, Again pre-selected; a right answer moves the pre-selection to Hard, a wrong one keeps Again.
   const bar = document.createElement("div"); bar.className = "fsrs-rate", rbtns = [];
   const reveal = () => { if (wrap.dataset.done) return false; wrap.dataset.done = "1"; tmbHighlight(term, it.q, it.kw); box.children[order.indexOf(it.a)].classList.add("ok"); return true; };
-  const setSug = g => { rbtns.forEach((x, i) => x.classList.toggle("sug", i + 1 === g)); if (need() === 5 && (fsrsStats.cnt[it.key] || 0) >= 5 && rbtns[1]) rbtns[1].querySelector("span").textContent = "1 day"; };
+  const setSug = g => { rbtns.forEach((x, i) => x.classList.toggle("sug", i + 1 === g)); if (rbtns[1] && (!card || (fsrsStats.lap || {})[it.key] || (need() === 5 && (fsrsStats.cnt[it.key] || 0) >= 5))) rbtns[1].querySelector("span").textContent = "1 day"; };
   {
     const o = FSRS.outcomes(card, today), names = ["", "Again", "Hard", "Good", "Easy"];
     for (let g = 1; g <= 4; g++) {
       const rb = document.createElement("button"); rb.type = "button"; rb.className = "fsrs-rbtn fsrs-r" + g + (g === 1 ? " sug" : "");
-      rb.innerHTML = "<b>" + g + ". " + names[g] + "</b><span>" + (g === 1 ? "today" : g === 2 && !card ? "1 day" : fsrsIvlText(o[g].ivl)) + "</span>";
+      rb.innerHTML = "<b>" + g + ". " + names[g] + "</b><span>" + (g === 1 ? "today" : g === 2 && (!card || (fsrsStats.lap || {})[it.key]) ? "1 day" : fsrsIvlText(o[g].ivl)) + "</span>";
       rb.onclick = () => { reveal(); fsrsRate(it, card, g); };
       rbtns.push(rb); bar.appendChild(rb);
     }
