@@ -62152,11 +62152,19 @@ function fsrsPbPerDay() { const m = fsrsLoad(), today = fsrsDay(); let fresh = 0
 function fsrsLimit() { if (fsrsPbOn()) return fsrsPbPerDay(); const v = +localStorage.getItem("fsrsNewPerDayV1"); return v > 0 ? v : 20; }
 // ---- account sync (Firestore users/<uid>/fsrs/cards, field c) ----
 function fsrsCloud() { try { const c = window.__meFsrsCloud && window.__meFsrsCloud(); return c && c.fb && c.uid ? c : null; } catch (e) { return null; } }
-function fsrsSyncMsg(t) { const e = document.getElementById("fsrs-sync"); if (e) e.textContent = t; }
+function fsrsSyncMsg(t) { const e = document.getElementById("fsrs-sync"); if (!e) return; const c = fsrsCloud(); e.textContent = t + (c && /^Synced/.test(t) ? " (account ending " + String(c.uid).slice(-4) + ")" : ""); }
+// The account sign-in can still be restoring when the review opens (slow phone): wait for it instead of staying device-only.
+function fsrsWaitCloud(ms) { return new Promise(res => { const t0 = Date.now(), tick = () => { if (fsrsCloud()) return res(true); if (Date.now() - t0 >= ms) return res(false); setTimeout(tick, 400); }; tick(); }); }
+let fsrsLatePull = false;
 const fsrsNewer = (a, b) => a[3] > b[3] || (a[3] === b[3] && a[5] > b[5]);
-function fsrsPull() {
+function fsrsPull(waited) {
   const c = fsrsCloud();
-  if (!c) { fsrsSyncMsg("Saved on this device only. Log in to an account to sync your progress to your other devices."); return Promise.resolve(false); }
+  if (!c && !waited) { fsrsSyncMsg("Connecting to your account..."); return fsrsWaitCloud(12000).then(() => fsrsPull(true)); }
+  if (!c) {
+    fsrsSyncMsg("Saved on this device only. Log in to an account to sync your progress to your other devices.");
+    if (!fsrsLatePull) { fsrsLatePull = true; fsrsWaitCloud(90000).then(ok => { fsrsLatePull = false; if (ok) fsrsPull(true).then(() => { const v = document.getElementById("view-fsrs"); if (v && v.classList.contains("active") && !fsrsBusy && fsrsQ.length <= 1 && !fsrsStats.rated) { try { fsrsBuild(); fsrsShow(); } catch (e) {} } }); }); }
+    return Promise.resolve(false);
+  }
   fsrsSyncMsg("Syncing with your account...");
   const fs = c.fb.fs, ref = fs.doc(c.fb.db, "users", c.uid, "fsrs", "cards");
   return Promise.race([fs.getDoc(ref), new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 8000))]).then(snap => {
@@ -139507,9 +139515,9 @@ renderQuiz("quiz-md-ps-6", mdPs6Data, "MD Problem Set Day 6", "timer-md-ps-6", m
   window.__meAdm = function () { return isAdmin === true; };
   // for the FSRS review: the signed-in visitor's Firestore handle (null when nobody is signed in)
   window.__meFsrsCloud = function () {
-    if (fb && uid && fb.auth && fb.auth.currentUser && fb.auth.currentUser.uid === uid) return { fb: fb, uid: uid };
-    // the admin signs in on a separate Firebase app (adminAuth), so use that app's Firestore handle and the admin's own uid
+    // the admin signs in on a separate Firebase app (adminAuth), so use that app's Firestore handle and the admin's own uid; this wins over a visitor session that may also exist in the same browser, so every admin device uses the same document
     if (isAdmin && fb && fb.adminAuth && fb.adminAuth.currentUser && fb.adminAuth.currentUser.uid === ADMIN_UID) return { fb: { fs: fb.fs, db: fb.adminDb }, uid: ADMIN_UID };
+    if (fb && uid && fb.auth && fb.auth.currentUser && fb.auth.currentUser.uid === uid) return { fb: fb, uid: uid };
     return null;
   };
   var CACHE_KEY = "meb_gate_cache";
