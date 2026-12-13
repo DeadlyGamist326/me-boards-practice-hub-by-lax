@@ -141973,6 +141973,9 @@ document.addEventListener('click', function (e) {
     r.forEach(function (x) { var l = out[out.length - 1]; if (l && x[0] <= l[1]) l[1] = Math.max(l[1], x[1]); else out.push([x[0], x[1]]); });
     return out;
   }
+  function trimR(text, r) {
+    return norm(r.map(function (x) { var s = x[0], e = x[1]; while (s < e && /\s/.test(text[s])) s++; while (e > s && /\s/.test(text[e - 1])) e--; return [s, e]; }));
+  }
   function addR(r, s, e) { return norm(r.concat([[s, e]])); }
   function remR(r, s, e) { var out = []; r.forEach(function (x) { if (x[1] <= s || x[0] >= e) out.push(x); else { if (x[0] < s) out.push([x[0], s]); if (x[1] > e) out.push([e, x[1]]); } }); return out; }
   function covered(r, s, e) { return r.some(function (x) { return x[0] <= s && x[1] >= e; }); }
@@ -141982,7 +141985,7 @@ document.addEventListener('click', function (e) {
   function paint(el, text, ranges, cls, skipFirst) {
     if (skipFirst) { var f = el.firstChild; while (f && f.nextSibling) el.removeChild(f.nextSibling); } else el.textContent = "";
     var pos = 0;
-    norm(ranges).forEach(function (x) {
+    trimR(text, ranges).forEach(function (x) {
       if (x[0] > pos) el.appendChild(document.createTextNode(text.slice(pos, x[0])));
       var m = document.createElement("mark"); m.className = cls; m.textContent = text.slice(x[0], x[1]); el.appendChild(m); pos = x[1];
     });
@@ -142061,6 +142064,7 @@ document.addEventListener('click', function (e) {
       var text = p[3] ? (it.choices || [])[+p[3].slice(1)] : it.q; if (typeof text !== "string") return;
       if (!e.rng) { e.rng = fromKw(text, e.kw); e.text = text; if (!p[3]) e.orig = e.orig || ""; delete e.kw; delete e.ct; dirty = true; }
       e.text = text; e.qt = it.q;
+      var tr = trimR(text, e.rng); if (!same(tr, e.rng)) { e.rng = tr; dirty = true; }
       if (!p[3]) installQ(it, e.rng);
     });
     if (dirty) save();
@@ -142098,7 +142102,7 @@ document.addEventListener('click', function (e) {
   /* ---- editing ---- */
   function commit(r, rng) {
     var k = fieldKey(r), text = fieldText(r), base = r.kind === "choice" ? [] : fromKw(text, edits[k] ? edits[k].orig : r.it.kw);
-    rng = norm(rng);
+    rng = trimR(text, rng);
     if (same(rng, base)) delete edits[k];
     else edits[k] = { orig: edits[k] ? edits[k].orig : (r.kind === "choice" ? "" : (r.it.kw || "")), rng: rng, text: text, qt: r.it.q };
     save();
