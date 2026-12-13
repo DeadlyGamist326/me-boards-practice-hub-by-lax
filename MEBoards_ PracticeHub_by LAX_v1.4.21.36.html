@@ -62345,6 +62345,7 @@ function fsrsShow() {
   }
   st.appendChild(fsrsCard(cur));
 }
+// RULING (LAX, 2026-12-13, final): Again/new/wrong-in-session terms need 5/5 (Again default), then Hard = 1 day; a saved Hard/Good/Easy term due again needs 1/1, then Hard (plain FSRS interval) is pre-selected; Good is never the default. See CLAUDE.md "FSRS RATING RULING".
 function fsrsCard(cur) {
   const it = cur.it, m = fsrsLoad(), card = m[it.key] || null, today = fsrsDay(), practice = cur.kind === "again";
   const wrap = document.createElement("div"); wrap.className = "tmb-card";
