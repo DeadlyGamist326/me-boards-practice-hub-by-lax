@@ -139430,7 +139430,12 @@ renderQuiz("quiz-md-ps-6", mdPs6Data, "MD Problem Set Day 6", "timer-md-ps-6", m
   var isAdmin = false, booting = false, renderedKey = "", authMode = "login", pendingSet = false, offTimer = null;
   window.__meAdm = function () { return isAdmin === true; };
   // for the FSRS review: the signed-in visitor's Firestore handle (null when nobody is signed in)
-  window.__meFsrsCloud = function () { return fb && uid && fb.auth && fb.auth.currentUser && fb.auth.currentUser.uid === uid ? { fb: fb, uid: uid } : null; };
+  window.__meFsrsCloud = function () {
+    if (fb && uid && fb.auth && fb.auth.currentUser && fb.auth.currentUser.uid === uid) return { fb: fb, uid: uid };
+    // the admin signs in on a separate Firebase app (adminAuth), so use that app's Firestore handle and the admin's own uid
+    if (isAdmin && fb && fb.adminAuth && fb.adminAuth.currentUser && fb.adminAuth.currentUser.uid === ADMIN_UID) return { fb: { fs: fb.fs, db: fb.adminDb }, uid: ADMIN_UID };
+    return null;
+  };
   var CACHE_KEY = "meb_gate_cache";
 
   // last status seen from the server, so a returning approved/trial user is not locked out by a weak connection
