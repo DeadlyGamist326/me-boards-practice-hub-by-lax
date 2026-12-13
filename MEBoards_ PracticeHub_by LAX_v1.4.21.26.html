@@ -62202,7 +62202,7 @@ function fsrsCard(cur) {
   const meta = document.createElement("div"); meta.className = "tm-meta";
   const metaTxt = () => fsrsLabel(it) + " · " + it.topic + " · Right " + (fsrsStats.cnt[it.key] || 0) + "/5 · " + (practice ? "Repeat" : card ? "Review, about " + Math.round(FSRS.recall(card, today) * 100) + "% remembered" : "New term");
   meta.textContent = metaTxt();
-  const term = document.createElement("div"); term.className = "tm-term"; tmbHighlight(term, it.q, kwHlOn ? it.kw : null);
+  const term = document.createElement("div"); term.className = "tm-term"; term._it = it; tmbHighlight(term, it.q, kwHlOn ? it.kw : null);
   wrap.append(meta, term);
   if (Array.isArray(it.imgs) && it.imgs.length) { const row = document.createElement("div"); row.className = "fsrs-pics"; it.imgs.forEach(p => { const im = document.createElement("img"); im.src = p.src; im.alt = p.alt || ""; im.loading = "lazy"; row.appendChild(im); }); wrap.appendChild(row); }
   const box = document.createElement("div"); box.className = "tm-choices"; wrap.appendChild(box);
@@ -141790,6 +141790,183 @@ document.addEventListener('click', function (e) {
   b.setAttribute('aria-label', showAlt ? 'Show original solution' : 'Show alternative solution');
   b.title = showAlt ? 'Original solution' : 'Alternative solution';
 });
+</script>
+<script>
+/* Admin-only keyword highlight editor (Refresher Terms Sets and FSRS review). Edits are saved on this device (kwEditsV1), applied to the term data at load, and compiled into one copyable list. */
+(function () {
+  var KEY = "kwEditsV1", edits = {}, editOn = false, panel, listBox, countEl, editBtn;
+  try { edits = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { edits = {}; }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(edits)); } catch (e) {} }
+  function isAdm() { return !!(window.__meAdm && window.__meAdm()); }
+  function core(w) { return w.toLowerCase().replace(/^[^a-z0-9]+|[^a-z0-9]+$/g, ""); }
+  function words(s) { return (s || "").toLowerCase().split(/\s+/).filter(Boolean); }
+  var NAMES = { math: "Math", ppe: "PPE", md: "MD" };
+  function srcItem(sub, n, num) {
+    try { var arr = FSRS_DATA[sub][n]() || []; for (var i = 0; i < arr.length; i++) if (String(arr[i].num) === String(num)) return arr[i]; } catch (e) {}
+    return null;
+  }
+  function rootOf(el) { while (el && !(el.id && /^quiz-refresher-terms-(math|ppe|md)-\d+$/.test(el.id))) el = el.parentElement; return el; }
+  function ownerOf(ch) {
+    var box = rootOf(ch);
+    if (box) {
+      var m = /^quiz-refresher-terms-(math|ppe|md)-(\d+)$/.exec(box.id), qb = ch.closest(".question"); if (!m || !qb) return null;
+      var arr = []; try { arr = FSRS_DATA[m[1]][+m[2]]() || []; } catch (e) {}
+      var it = arr[parseInt(qb.id.split("-question-")[1], 10)]; return it ? { sub: m[1], n: +m[2], it: it } : null;
+    }
+    var w = ch.closest(".tmb-card"), tt = w && w.querySelector(".tm-term");
+    if (tt && tt._it && tt._it.sub) { var s = srcItem(tt._it.sub, tt._it.set, tt._it.num); return s ? { sub: tt._it.sub, n: tt._it.set, it: s } : null; }
+    return null;
+  }
+  function chText(ch) { var t = ch.textContent.replace(/\s+/g, " ").trim(); return t.replace(/^[A-Ha-h]\.\s*/, ""); }
+  function choiceIdx(ch, it) {
+    var t = chText(ch), a = it.choices || [];
+    for (var i = 0; i < a.length; i++) if (typeof a[i] === "string" && a[i].replace(/\s+/g, " ").trim() === t) return i;
+    return -1;
+  }
+  function markChoice(ch, kwStr) {
+    ch.querySelectorAll("mark.ckw-mark").forEach(function (m) { m.replaceWith(document.createTextNode(m.textContent)); });
+    ch.normalize();
+    var kw = new Set(words(kwStr)); if (!kw.size) return;
+    var walker = document.createTreeWalker(ch, NodeFilter.SHOW_TEXT), nodes = [], n, first = true;
+    while ((n = walker.nextNode())) { if (first) { first = false; var lm = /^[A-Ha-h]\.\s*/.exec(n.nodeValue); if (lm) { if (lm[0].length >= n.nodeValue.length) continue; n = n.splitText(lm[0].length); walker.currentNode = n; } } nodes.push(n); }
+    nodes.forEach(function (tn) {
+      var parts = tn.nodeValue.split(/(\s+)/), hit = false, frag = document.createDocumentFragment(), run = [], pend = "";
+      function flush() { if (!run.length) return; var m = document.createElement("mark"); m.className = "ckw-mark"; m.textContent = run.join(""); frag.appendChild(m); run = []; }
+      parts.forEach(function (w) {
+        if (/^\s+$/.test(w) || w === "") { pend += w; return; }
+        if (kw.has(core(w))) { hit = true; if (run.length) run.push(pend + w); else { if (pend) frag.appendChild(document.createTextNode(pend)); run.push(w); } pend = ""; }
+        else { flush(); frag.appendChild(document.createTextNode(pend + w)); pend = ""; }
+      });
+      flush(); if (pend) frag.appendChild(document.createTextNode(pend));
+      if (hit) tn.parentNode.replaceChild(frag, tn);
+    });
+  }
+  var applyTimer = 0;
+  function applyChoices() {
+    document.querySelectorAll('[id^="quiz-refresher-terms-"] .choice, #tmb-stage .fb-choice, .fb-choice').forEach(function (ch) {
+      var cr = ownerOf(ch); if (!cr) return;
+      var ci = choiceIdx(ch, cr.it), e = ci >= 0 ? edits[cr.sub + "|" + cr.n + "|" + cr.it.num + "|C" + ci] : null, sig = e ? e.kw : "";
+      if ((ch.dataset.ckw || "") === sig) return;
+      ch.dataset.ckw = sig; markChoice(ch, sig);
+    });
+  }
+  function schedApply() { clearTimeout(applyTimer); applyTimer = setTimeout(applyChoices, 60); }
+  function applyAll() {
+    Object.keys(edits).forEach(function (k) { var p = k.split("|"); if (p[3]) return; var it = srcItem(p[0], p[1], p[2]); if (it) it.kw = edits[k].kw; });
+  }
+  function resolve(node) {
+    var el = node && (node.nodeType === 1 ? node : node.parentElement); if (!el) return null;
+    var ch = el.closest(".choice, .fb-choice");
+    if (ch) { var cr = ownerOf(ch); return cr ? { el: ch, sub: cr.sub, n: cr.n, it: cr.it, kind: "choice", ci: choiceIdx(ch, cr.it) } : null; }
+    var qt = el.closest(".q-text"), box = qt && rootOf(qt);
+    if (qt && box) {
+      var m = /^quiz-refresher-terms-(math|ppe|md)-(\d+)$/.exec(box.id), qb = qt.closest(".question");
+      if (!m || !qb) return null;
+      var idx = parseInt(qb.id.split("-question-")[1], 10), arr = []; try { arr = FSRS_DATA[m[1]][+m[2]]() || []; } catch (e) {}
+      var it = arr[idx]; return it ? { el: qt, sub: m[1], n: +m[2], it: it, kind: "quiz" } : null;
+    }
+    var tt = el.closest(".tm-term");
+    if (tt && tt._it && tt._it.sub) { var s = srcItem(tt._it.sub, tt._it.set, tt._it.num); return s ? { el: tt, sub: tt._it.sub, n: tt._it.set, it: s, pool: tt._it, kind: "fsrs" } : null; }
+    return null;
+  }
+  function paint(r) {
+    var kw = new Set(words(r.it.kw)), text = r.it.q;
+    if (r.kind === "quiz") { var first = r.el.firstChild; while (first && first.nextSibling) r.el.removeChild(first.nextSibling); }
+    else r.el.textContent = "";
+    var run = [], pend = "", cls = r.kind === "quiz" ? "q-kw" : "tm-kw";
+    function flush() { if (!run.length) return; var m = document.createElement("mark"); m.className = cls; m.textContent = run.join(""); r.el.appendChild(m); run = []; }
+    text.split(/(\s+)/).forEach(function (w) {
+      if (/^\s+$/.test(w) || w === "") { pend += w; return; }
+      if (kw.has(core(w))) { if (run.length) run.push(pend + w); else { if (pend) r.el.appendChild(document.createTextNode(pend)); run.push(w); } pend = ""; }
+      else { flush(); r.el.appendChild(document.createTextNode(pend + w)); pend = ""; }
+    });
+    flush(); if (pend) r.el.appendChild(document.createTextNode(pend));
+  }
+  function onSelect() {
+    if (!editOn || !isAdm()) return;
+    var sel = window.getSelection(); if (!sel || sel.isCollapsed || !sel.rangeCount) return;
+    var a = resolve(sel.anchorNode), b = resolve(sel.focusNode);
+    if (!a || !b || a.el !== b.el) return;
+    var toks = []; var stxt = sel.toString(); if (a.kind === "choice") stxt = stxt.replace(/^\s*[A-Ha-h]\.\s+/, ""); stxt.split(/\s+/).forEach(function (w) { var c = core(w); if (c && !/^\d+$/.test(c) && toks.indexOf(c) < 0) toks.push(c); });
+    if (!toks.length) return;
+    if (a.kind === "choice") {
+      if (a.ci < 0) return;
+      var ck = a.sub + "|" + a.n + "|" + a.it.num + "|C" + a.ci, cw = edits[ck] ? words(edits[ck].kw) : [], cs = new Set(cw);
+      if (toks.every(function (t) { return cs.has(t); })) cw = cw.filter(function (t) { return toks.indexOf(t) < 0; });
+      else toks.forEach(function (t) { if (!cs.has(t)) cw.push(t); });
+      if (cw.length) edits[ck] = { orig: "", kw: cw.join(" "), q: a.it.choices[a.ci], ct: a.it.q }; else delete edits[ck];
+      save(); sel.removeAllRanges(); a.el.dataset.ckw = "x"; applyChoices(); refresh(); return;
+    }
+    var kw = words(a.it.kw), set = new Set(kw), allIn = toks.every(function (t) { return set.has(t); });
+    if (allIn) kw = kw.filter(function (t) { return toks.indexOf(t) < 0; });
+    else toks.forEach(function (t) { if (!set.has(t)) kw.push(t); });
+    var key = a.sub + "|" + a.n + "|" + a.it.num, orig = edits[key] ? edits[key].orig : (a.it.kw || "");
+    a.it.kw = kw.join(" ");
+    if (words(orig).sort().join(" ") === kw.slice().sort().join(" ")) delete edits[key]; else edits[key] = { orig: orig, kw: a.it.kw, q: a.it.q };
+    if (a.pool) a.pool.kw = a.it.kw;
+    save(); sel.removeAllRanges(); paint(a); refresh();
+  }
+  function compile() {
+    var keys = Object.keys(edits).sort(function (x, y) { var a = x.split("|"), b = y.split("|"); return a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : (a[1] - b[1]) || (parseFloat(a[2]) - parseFloat(b[2])); });
+    if (!keys.length) return "";
+    var out = ["KEYWORD HIGHLIGHT EDITS (bake into the kw field of each term)"];
+    keys.forEach(function (k) {
+      var p = k.split("|"), e = edits[k], o = new Set(words(e.orig)), n = new Set(words(e.kw));
+      if (p[3]) { out.push("", "Refresher Terms Set " + p[1] + " (" + NAMES[p[0]] + "), term " + p[2] + ", choice " + "ABCDEFGH"[+p[3].slice(1)] + ":", "  Choice text: " + e.q, "  Highlight these words in the choice: " + e.kw); return; }
+      var add = words(e.kw).filter(function (w) { return !o.has(w); }), rem = words(e.orig).filter(function (w) { return !n.has(w); });
+      out.push("", "Refresher Terms Set " + p[1] + " (" + NAMES[p[0]] + "), term " + p[2] + ":", "  Text: " + e.q);
+      if (add.length) out.push("  Highlight (add): " + add.join(" "));
+      if (rem.length) out.push("  Un-highlight (remove): " + rem.join(" "));
+      out.push("  New kw: \"" + e.kw + "\"", "  Old kw: \"" + e.orig + "\"");
+    });
+    return out.join("\n");
+  }
+  function refresh() {
+    if (!panel) return;
+    var c = Object.keys(edits).length, vis = isAdm();
+    panel.hidden = !vis; if (!vis) { document.body.classList.remove("kw-edit-on"); return; }
+    countEl.textContent = c + " edited"; listBox.value = compile();
+    editBtn.textContent = editOn ? "Editing: ON" : "Edit highlights"; editBtn.classList.toggle("on", editOn);
+    document.body.classList.toggle("kw-edit-on", editOn);
+  }
+  function build() {
+    var st = document.createElement("style");
+    st.textContent = "#kw-edit-panel{position:fixed;right:10px;bottom:10px;z-index:99990;background:#fff;border:1px solid #999;border-radius:8px;padding:6px;font:12px sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.3);max-width:320px}" +
+      "#kw-edit-panel button{font:12px sans-serif;padding:3px 8px;margin:0 3px 3px 0;cursor:pointer}#kw-edit-panel button.on{background:#ffeb3b}" +
+      "#kw-edit-panel textarea{width:100%;height:120px;box-sizing:border-box;font:11px monospace;display:none}#kw-edit-panel.open textarea{display:block}" +
+      "body.kw-edit-on [id^=\"quiz-refresher-terms-\"] .question .q-kw{background:#ffeb3b!important;padding:0 2px!important;border-radius:2px!important}body.kw-edit-on .tm-term .tm-kw{background:#ffe58a}mark.ckw-mark{background:#ffeb3b;color:#000;padding:0 2px;border-radius:2px}body.kw-edit-on .q-text,body.kw-edit-on .tm-term{user-select:text}";
+    document.head.appendChild(st);
+    panel = document.createElement("div"); panel.id = "kw-edit-panel"; panel.hidden = true;
+    editBtn = document.createElement("button"); editBtn.type = "button"; editBtn.onclick = function () { editOn = !editOn; refresh(); };
+    countEl = document.createElement("span"); countEl.style.margin = "0 6px";
+    var showBtn = document.createElement("button"); showBtn.type = "button"; showBtn.textContent = "List"; showBtn.onclick = function () { panel.classList.toggle("open"); };
+    var copyBtn = document.createElement("button"); copyBtn.type = "button"; copyBtn.textContent = "Copy";
+    copyBtn.onclick = function () {
+      var t = compile(); if (!t) { copyBtn.textContent = "Nothing to copy"; setTimeout(function () { copyBtn.textContent = "Copy"; }, 1500); return; }
+      function ok() { copyBtn.textContent = "Copied"; setTimeout(function () { copyBtn.textContent = "Copy"; }, 1500); }
+      function fb() { listBox.value = t; panel.classList.add("open"); listBox.select(); try { document.execCommand("copy"); ok(); } catch (e) {} }
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(ok, fb); else fb();
+    };
+    var clrBtn = document.createElement("button"); clrBtn.type = "button"; clrBtn.textContent = "Clear";
+    clrBtn.onclick = function () {
+      if (!Object.keys(edits).length || !confirm("Discard all highlight edits on this device? (reloads the page)")) return;
+      edits = {}; save(); location.reload();
+    };
+    listBox = document.createElement("textarea"); listBox.readOnly = true;
+    panel.append(editBtn, countEl, showBtn, copyBtn, clrBtn, listBox);
+    document.body.appendChild(panel); refresh();
+    setInterval(refresh, 1500);
+  }
+  window.__kwEditApply = applyAll;
+  document.addEventListener("click", function (e) {
+    if (editOn && isAdm() && e.target.closest && e.target.closest(".choice, .fb-choice")) { e.stopPropagation(); e.preventDefault(); }
+  }, true);
+  new MutationObserver(function () { if (Object.keys(edits).some(function (k) { return k.split("|")[3]; })) schedApply(); }).observe(document.body || document.documentElement, { childList: true, subtree: true });
+  applyAll();
+  document.addEventListener("mouseup", function () { setTimeout(onSelect, 0); });
+  document.addEventListener("touchend", function () { setTimeout(onSelect, 400); });
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", build); else build();
+})();
 </script>
 </body>
 </html>
