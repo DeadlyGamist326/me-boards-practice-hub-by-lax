@@ -141912,6 +141912,10 @@ document.addEventListener('click', function (e) {
     if (!a || !b || a.el !== b.el) return;
     var toks = []; var stxt = sel.toString(); if (a.kind === "choice") stxt = stxt.replace(/^\s*[A-Ha-h]\.\s+/, ""); stxt.split(/\s+/).forEach(function (w) { var c = core(w); if (c && !/^\d+$/.test(c) && toks.indexOf(c) < 0) toks.push(c); });
     if (!toks.length) return;
+    sel.removeAllRanges(); toggle(a, toks);
+  }
+  function toggle(a, toks) {
+    var sel = window.getSelection();
     if (a.kind === "choice") {
       if (a.ci < 0) return;
       var ck = a.sub + "|" + a.n + "|" + a.it.num + "|C" + a.ci, cw = edits[ck] ? words(edits[ck].kw) : [], cs = new Set(cw);
@@ -141961,7 +141965,7 @@ document.addEventListener('click', function (e) {
       "#kw-edit-panel button{all:unset;box-sizing:border-box;min-width:22px;height:22px;line-height:22px;text-align:center;font:13px sans-serif;background:#fff;border:1px solid #aaa;border-radius:11px;cursor:pointer;padding:0 4px}#kw-edit-panel button.on{background:#ffeb3b;border-color:#c9b800}" +
       "#kw-edit-panel .kw-n{font:600 12px sans-serif;min-width:18px;text-align:center;background:#fff;border:1px solid #aaa;border-radius:11px;height:22px;line-height:22px;padding:0 4px}#kw-edit-panel [hidden]{display:none!important}" +
       "#kw-edit-panel .kw-more{display:none;gap:3px;width:100%}#kw-edit-panel.more .kw-more{display:flex}#kw-edit-panel textarea{display:none;width:280px;height:110px;box-sizing:border-box;font:11px monospace}#kw-edit-panel.open textarea{display:block}" +
-      "body.kw-edit-on [id^=\"quiz-refresher-terms-\"] .question .q-kw{background:#ffeb3b!important;padding:0 2px!important;border-radius:2px!important}body.kw-edit-on .tm-term .tm-kw{background:#ffe58a}mark.ckw-mark{background:#ffeb3b;color:#000;padding:0 2px;border-radius:2px}body.kw-edit-on .q-text,body.kw-edit-on .tm-term{user-select:text}";
+      "body.kw-edit-on [id^=\"quiz-refresher-terms-\"] .question .q-kw{background:#ffeb3b!important;padding:0 2px!important;border-radius:2px!important}body.kw-edit-on .tm-term .tm-kw{background:#ffe58a}mark.ckw-mark{background:#ffeb3b;color:#000;padding:0 2px;border-radius:2px}body.kw-edit-on .q-text,body.kw-edit-on .tm-term,body.kw-edit-on .choice,body.kw-edit-on .fb-choice{user-select:text;-webkit-user-select:text}";
     document.head.appendChild(st);
     panel = document.createElement("div"); panel.id = "kw-edit-panel"; panel.hidden = true;
     editBtn = mk("\u270E", "Highlights", function () { editOn = !editOn; refresh(); });
@@ -141983,8 +141987,26 @@ document.addEventListener('click', function (e) {
     setInterval(refresh, 1500);
   }
   window.__kwEditApply = applyAll;
+  /* a plain click (no drag) on a word toggles that word; this also works inside the FSRS choice buttons, where browsers do not start a text selection */
+  function wordAt(x, y) {
+    var n, off;
+    if (document.caretPositionFromPoint) { var cp = document.caretPositionFromPoint(x, y); if (cp) { n = cp.offsetNode; off = cp.offset; } }
+    else if (document.caretRangeFromPoint) { var cr = document.caretRangeFromPoint(x, y); if (cr) { n = cr.startContainer; off = cr.startOffset; } }
+    if (!n || n.nodeType !== 3) return null;
+    var t = n.nodeValue, i = Math.min(off, t.length), st = i, en = i;
+    while (st > 0 && !/\s/.test(t[st - 1])) st--; while (en < t.length && !/\s/.test(t[en])) en++;
+    var raw = t.slice(st, en); return { node: n, w: core(raw), raw: raw };
+  }
   document.addEventListener("click", function (e) {
-    if (editOn && isAdm() && e.target.closest && e.target.closest(".choice, .fb-choice")) { e.stopPropagation(); e.preventDefault(); }
+    if (!editOn || !isAdm() || !e.target.closest) return;
+    var onCh = e.target.closest(".choice, .fb-choice");
+    if (onCh) { e.stopPropagation(); e.preventDefault(); }
+    if (!(onCh || e.target.closest(".q-text, .tm-term"))) return;
+    var sl = window.getSelection(); if (sl && !sl.isCollapsed) return;
+    var hit = wordAt(e.clientX, e.clientY); if (!hit || !hit.w || /^\d+$/.test(hit.w)) return;
+    var r = resolve(hit.node); if (!r) return;
+    if (/^[A-Ha-h]\.$/.test(hit.raw)) return;
+    toggle(r, [hit.w]);
   }, true);
   new MutationObserver(function () { if (Object.keys(edits).some(function (k) { return k.split("|")[3]; })) schedApply(); }).observe(document.body || document.documentElement, { childList: true, subtree: true });
   applyAll();
