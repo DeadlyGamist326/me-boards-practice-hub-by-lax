@@ -291,9 +291,10 @@
 <script>
 const entries = {
   "2026-12-14": {
-    stamp: "v1.4.21.36",
-    title: "Highlight editor: dashes and spaces",
+    stamp: "v1.4.21.36 \u2013 v1.4.21.37",
+    title: "Highlight editor fixes and Pomodoro timer",
     body: [
+      "Pomodoro timer (LAX 2026-12-14, v1.4.21.37): IIFE at the end of the last script. Floating pill `#pomo-pill` (right 10px, bottom 66px, above the calculator button) opens `#pomo-panel`. Presets 50-10 (default), 25-5, 90-15, 45-15 and Custom (study and rest minutes). State in localStorage `pomodoroV1` (`endAt` timestamp, so background tabs stay correct; `visibilitychange` re-ticks). Alarm: repeating synthesized bell (Web Audio, no file; there was no existing bell in this file) at the END of study / start of rest until dismissed (tap the pill or Stop alarm, auto-stops after 10 min); one soft single chime at the END of rest; nothing at the start. Rest starts by itself after study; study waits for Start. The audio context is unlocked on the Start / pill tap. A timer that ended while the page was closed does not ring on reopen.",
       "Highlight editor fix (LAX 2026-12-14, dev-only, no new version): (1) highlighting failed on text with dashes because choices are displayed through `choiceDashify` (every hyphen shown as an en dash), so `choiceIdx` and `markChoice` compared the displayed text with the raw data text and found no match. Both now compare `canon()` text (all hyphen, dash and minus characters folded to one, no-break and other special spaces folded to a normal space; same length, so offsets stay valid). (2) `trimR` now also merges ranges separated only by whitespace, so two words highlighted one after the other become one range and the space between them is highlighted. It still trims leading and trailing spaces (PR 704 rule). Used by painting, saved edits (`applyAll`, `commit`), baked ranges (compared merged on both sides) and the Copy list.",
     ]
   },
