@@ -291,9 +291,10 @@
 <script>
 const entries = {
   "2026-12-14": {
-    stamp: "v1.4.21.36 \u2013 v1.4.21.41",
+    stamp: "v1.4.21.36 \u2013 v1.4.21.42",
     title: "Highlight editor fixes and Pomodoro timer",
     body: [
+      "v1.4.21.42 (LAX 2026-12-14): the Pomodoro STUDY countdown is tied to the FSRS study timer idle rule. In the Pomodoro IIFE `gate()` = phase study, running, `view-fsrs` active, not fsrsBlocked and `window.meStudyTimer.studying()` false; `tick()` then holds (`H`, `holdLeft`, `endAt` pushed forward every tick so paused time never counts and the stored timestamp stays right) and releases when the study timer resumes (an answer, right or wrong, or Start studying). Panel shows \"Paused (idle)\" and the pill a pause mark. Rest phase and every screen outside FSRS Review keep counting normally (no answers there). Manual Pause/Resume still works during a hold.",
       "v1.4.21.41 (LAX 2026-12-14): Pomodoro pill `#pomo-pill` moved beside the calculator button (right 62px, bottom 19px, same row, left of `#calc-toggle`) because it blocked content on mobile; `#pomo-panel` now bottom 66px with max-height and scroll so it fits small screens.",
       "Highlight editor (dev-only, ships under v1.4.21.41, no visible version change): on mobile a tap on a single punctuation character (parenthesis, period, question mark, comma...) now toggles exactly that character (`punctAt`: the letter under the finger still toggles the word, otherwise a punctuation mark within 9 px of the tap). Native touch selection snaps to words, so tapping is the exact way to add or remove a punctuation highlight; it merges with neighbouring ranges and un-highlights through `toggleR`. Not testable in a real phone from here.",
       "v1.4.21.40 (LAX 2026-12-14): the FSRS study timer pause is FIXED at 1 minute (`fsrsStudyIdleMin = () => 1`, the 1/2/3/5 chips and fsrsStudyIdleV1 are gone). Pomodoro preset buttons now read \"50 min study / 10 min rest\" (2-column grid, bold minutes) with Custom last (`pm-p` grid).",
