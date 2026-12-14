@@ -141984,9 +141984,14 @@ document.addEventListener('click', function (e) {
     r.forEach(function (x) { var l = out[out.length - 1]; if (l && x[0] <= l[1]) l[1] = Math.max(l[1], x[1]); else out.push([x[0], x[1]]); });
     return out;
   }
+  /* ranges never start or end with whitespace, and two ranges separated only by whitespace become one range (the space between two highlighted words is highlighted too) */
   function trimR(text, r) {
-    return norm(r.map(function (x) { var s = x[0], e = x[1]; while (s < e && /\s/.test(text[s])) s++; while (e > s && /\s/.test(text[e - 1])) e--; return [s, e]; }));
+    var t = norm(r.map(function (x) { var s = x[0], e = x[1]; while (s < e && /\s/.test(text[s])) s++; while (e > s && /\s/.test(text[e - 1])) e--; return [s, e]; })), out = [];
+    t.forEach(function (x) { var l = out[out.length - 1]; if (l && /^\s*$/.test(text.slice(l[1], x[0]))) l[1] = Math.max(l[1], x[1]); else out.push([x[0], x[1]]); });
+    return out;
   }
+  /* the displayed text can show a different dash (a hyphen shown as an en dash in choices, " - " as " \u2013 " in questions) or a no-break space; compare with every dash and space folded, same length */
+  function canon(s) { return (s || "").replace(/[\u2010-\u2015\u2212\u00AD]/g, "-").replace(/[\u00A0\u2000-\u200A\u202F\u205F\u3000]/g, " "); }
   function addR(r, s, e) { return norm(r.concat([[s, e]])); }
   function remR(r, s, e) { var out = []; r.forEach(function (x) { if (x[1] <= s || x[0] >= e) out.push(x); else { if (x[0] < s) out.push([x[0], s]); if (x[1] > e) out.push([e, x[1]]); } }); return out; }
   function covered(r, s, e) { return r.some(function (x) { return x[0] <= s && x[1] >= e; }); }
@@ -142019,8 +142024,8 @@ document.addEventListener('click', function (e) {
   }
   function chText(ch) { return ch.textContent.replace(/\s+/g, " ").trim().replace(/^[A-Ha-h]\.\s*/, ""); }
   function choiceIdx(ch, it) {
-    var t = chText(ch), a = it.choices || [];
-    for (var i = 0; i < a.length; i++) if (typeof a[i] === "string" && a[i].replace(/\s+/g, " ").trim() === t) return i;
+    var t = canon(chText(ch)), a = it.choices || [];
+    for (var i = 0; i < a.length; i++) if (typeof a[i] === "string" && canon(a[i]).replace(/\s+/g, " ").trim() === t) return i;
     return -1;
   }
   function resolve(node) {
@@ -142079,7 +142084,7 @@ document.addEventListener('click', function (e) {
       e.text = text; e.qt = it.q;
       var tr = trimR(text, e.rng); if (!same(tr, e.rng)) { e.rng = tr; dirty = true; }
       var bk = p[3] ? bakedC(p[0], p[1], p[2], p[3].slice(1)) : bakedQ(p[0], p[1], p[2]);
-      if (bk && same(norm(e.rng.map(function (x) { return x.slice(); })), norm(bk.map(function (x) { return x.slice(); })))) { delete edits[k]; dirty = true; if (!p[3]) installQ(it, bk); return; }
+      if (bk && same(trimR(text, e.rng), trimR(text, bk))) { delete edits[k]; dirty = true; if (!p[3]) installQ(it, bk); return; }
       if (!p[3]) installQ(it, e.rng);
     });
     if (dirty) save();
@@ -142089,7 +142094,8 @@ document.addEventListener('click', function (e) {
     ch.normalize();
     if (!rng || !rng.length) return;
     var r = { el: ch, kind: "choice" }, fn = fieldNodes(r), acc = 0, joined = fn.nodes.map(function (t, i) { return t.nodeValue.slice(i === 0 ? fn.skip : 0); }).join("");
-    if (joined !== text) return;
+    if (canon(joined) !== canon(text)) return;
+    rng = trimR(text, rng);
     fn.nodes.slice().forEach(function (t, i) {
       var sk = i === 0 ? fn.skip : 0, v = t.nodeValue.slice(sk), a0 = acc, a1 = acc + v.length; acc = a1;
       var hit = rng.filter(function (x) { return x[0] < a1 && x[1] > a0; }); if (!hit.length) return;
@@ -142117,7 +142123,7 @@ document.addEventListener('click', function (e) {
   /* ---- editing ---- */
   function commit(r, rng) {
     var k = fieldKey(r), text = fieldText(r), base = r.kind === "choice" ? (bakedC(r.sub, r.n, r.it.num, r.ci) || []) : (bakedQ(r.sub, r.n, r.it.num) || fromKw(text, edits[k] ? edits[k].orig : r.it.kw));
-    rng = trimR(text, rng);
+    rng = trimR(text, rng); base = trimR(text, base);
     if (same(rng, base)) delete edits[k];
     else edits[k] = { orig: edits[k] ? edits[k].orig : (r.kind === "choice" ? "" : (r.it.kw || "")), rng: rng, text: text, qt: r.it.q };
     save();
@@ -142194,7 +142200,7 @@ document.addEventListener('click', function (e) {
     var out = ["HIGHLIGHT EDITS (exact character ranges of the field text; chars = start-end offsets, occurrence = which match of that exact text; bake into the data)"];
     keys.forEach(function (k) {
       var p = k.split("|"), e = edits[k], text = e.text || "", base = p[3] ? (bakedC(p[0], p[1], p[2], p[3].slice(1)) || []) : (bakedQ(p[0], p[1], p[2]) || fromKw(text, e.orig));
-      var add = pieces(text, e.rng, base), rem = pieces(text, base, e.rng);
+      base = trimR(text, base); var add = pieces(text, e.rng, base), rem = pieces(text, base, e.rng);
       out.push("", "Refresher Terms Set " + p[1] + " (" + NAMES[p[0]] + "), term " + p[2] + ", " + (p[3] ? "choice " + "ABCDEFGH"[+p[3].slice(1)] : "question") + ":");
       if (p[3]) out.push("  Question: " + (e.qt || ""));
       out.push("  Text: " + text);
