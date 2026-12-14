@@ -142367,8 +142367,70 @@ document.addEventListener('click', function (e) {
     var text = fieldText(r);
     while (s < e && /\s/.test(text[s])) s++; while (e > s && /\s/.test(text[e - 1])) e--;
     if (e <= s) return;
+    var was = covered(trimR(text, rangesOf(r)), s, e);
     commit(r, toggleR(rangesOf(r), s, e));
+    if (was) { trimHide(); return; }
+    var hit = trimR(text, rangesOf(r)).filter(function (x) { return x[0] < e && x[1] > s; })[0];
+    if (hit) trimShow(r, hit[0]); else trimHide();
   }
+  /* ---- trim buttons (LAX 2026-12-14, mobile): after a word is highlighted, a left button (right arrow) deletes one character from the START of that highlighted range and a right button (left arrow) deletes one character from its END. Trim only; tap the word again to restore. ---- */
+  var trimR_ = null, trimEl = null, trimRaf = 0;
+  function trimMake() {
+    if (trimEl) return;
+    var st = document.createElement("style");
+    st.textContent = ".kw-trim{position:fixed;z-index:99989;display:none;width:30px;height:30px;box-sizing:border-box;border:1.5px solid #b59a00;border-radius:15px;background:#fff8c4;color:#000;font:15px/27px sans-serif;text-align:center;padding:0;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.35);-webkit-tap-highlight-color:transparent;touch-action:manipulation}";
+    document.head.appendChild(st);
+    function mkb(txt, title, dir) {
+      var b = document.createElement("button"); b.type = "button"; b.className = "kw-trim"; b.textContent = txt; b.title = title; b.setAttribute("aria-label", title);
+      b.addEventListener("pointerdown", function (e) { e.preventDefault(); });
+      b.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); trimDo(dir); });
+      document.body.appendChild(b); return b;
+    }
+    trimEl = { l: mkb("\u25B6", "Delete one character from the start", -1), r: mkb("\u25C0", "Delete one character from the end", 1) };
+  }
+  function trimShow(r, pos) { trimMake(); trimR_ = { r: r, pos: pos }; trimPlace(); }
+  function trimHide() { trimR_ = null; if (trimEl) { trimEl.l.style.display = trimEl.r.style.display = "none"; } }
+  function trimCur() {
+    if (!trimR_ || !editOn || !isAdm() || !document.body.contains(trimR_.r.el)) return null;
+    var text = fieldText(trimR_.r), rg = trimR(text, rangesOf(trimR_.r)), pos = trimR_.pos;
+    for (var i = 0; i < rg.length; i++) if (rg[i][0] <= pos && rg[i][1] > pos) return { text: text, rg: rg, i: i, x: rg[i] };
+    return null;
+  }
+  function charRect(r, idx) {
+    var fn = fieldNodes(r), acc = 0;
+    for (var i = 0; i < fn.nodes.length; i++) {
+      var t = fn.nodes[i], sk = i === 0 ? fn.skip : 0, len = t.nodeValue.length - sk;
+      if (idx < acc + len) { var g = document.createRange(); g.setStart(t, sk + idx - acc); g.setEnd(t, sk + idx - acc + 1); var rc = g.getClientRects(); return rc.length ? rc[0] : g.getBoundingClientRect(); }
+      acc += len;
+    }
+    return null;
+  }
+  function trimPlace() {
+    cancelAnimationFrame(trimRaf);
+    var c = trimCur(); if (!c) { trimHide(); return; }
+    var a = charRect(trimR_.r, c.x[0]), z = charRect(trimR_.r, c.x[1] - 1);
+    if (!a || !z || (!a.width && !a.height)) { trimHide(); return; }
+    var vw = window.innerWidth, vh = window.innerHeight, W = 30;
+    function put(b, x, y) { b.style.display = "block"; b.style.left = Math.max(2, Math.min(vw - W - 2, x)) + "px"; b.style.top = Math.max(2, Math.min(vh - W - 2, y)) + "px"; }
+    put(trimEl.l, a.left - W - 2, a.top + a.height / 2 - W / 2);
+    put(trimEl.r, z.right + 2, z.top + z.height / 2 - W / 2);
+  }
+  function trimDo(dir) {
+    var c = trimCur(); if (!c) { trimHide(); return; }
+    var r = trimR_.r, s = c.x[0], e = c.x[1], text = c.text;
+    if (dir < 0) { s++; while (s < e && /\s/.test(text[s])) s++; } else { e--; while (e > s && /\s/.test(text[e - 1])) e--; }
+    var rg = c.rg.slice(); if (e > s) rg[c.i] = [s, e]; else rg.splice(c.i, 1);
+    commit(r, rg);
+    if (e > s) { trimR_.pos = s; trimPlace(); } else trimHide();
+  }
+  function trimSched() { if (trimR_ && !trimRaf) trimRaf = requestAnimationFrame(function () { trimRaf = 0; trimPlace(); }); }
+  window.addEventListener("scroll", trimSched, true); window.addEventListener("resize", trimSched);
+  setInterval(function () { if (trimR_) trimPlace(); }, 700);
+  document.addEventListener("click", function (e) {
+    if (!trimR_ || !e.target.closest) return;
+    if (e.target.closest(".kw-trim, .choice, .fb-choice, .q-text, .tm-term, #kw-edit-panel")) return;
+    trimHide();
+  }, true);
   function onSelect() {
     if (!editOn || !isAdm()) return;
     var sel = window.getSelection(); if (!sel || sel.isCollapsed || !sel.rangeCount) return;
