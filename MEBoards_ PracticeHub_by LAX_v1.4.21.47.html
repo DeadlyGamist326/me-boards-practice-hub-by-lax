@@ -62159,7 +62159,7 @@ function tmbChecklist() {
 // ---- FSRS Review: spaced repetition (FSRS-6, default parameters, desired retention 0.90) over every Refresher Terms Set (Math, PPE, MD). ----
 // The scheduler is the open FSRS-6 algorithm in its day-based mode (no minute learning steps; a wrong answer is asked again in the same session but not counted twice).
 // A card is [due day, stability, difficulty, reviews, lapses, last review day, first review day]; days are local calendar days since 1970.
-// Progress is saved in localStorage (fsrsCardsV1) and, for a logged-in account, in Firestore users/<uid>/fsrs/cards (field c = {key: card}), merged by the newer review so the phone and the laptop stay in step.
+// Progress is saved ONLY in Firestore (users/<uid>/fsrs/cards: card map c + "~prog"; users/<uid>/fsrs/state: session, settings, study time, timer, lock); the page keeps an in-memory copy (FSM) and nothing in localStorage.
 const FSRS_W = [0.212, 1.2931, 2.3065, 8.2956, 6.4133, 0.8334, 3.0194, 0.001, 1.8722, 0.1666, 0.796, 1.4835, 0.0614, 0.2629, 1.6483, 0.6014, 1.8729, 0.5425, 0.0912, 0.0658, 0.1542];
 const FSRS_RETENTION = 0.9, FSRS_MAX_DAYS = 36500;
 const FSRS = (function () {
@@ -62203,7 +62203,10 @@ const FSRS_DATA = { math: { 1: () => refresherTermsMath1Data, 2: () => refresher
   ppe: { 1: () => refresherTermsPpe1Data, 2: () => refresherTermsPpe2Data, 3: () => refresherTermsPpe3Data, 4: () => refresherTermsPpe4Data, 5: () => refresherTermsPpe5Data, 6: () => refresherTermsPpe6Data, 7: () => refresherTermsPpe7Data, 8: () => refresherTermsPpe8Data },
   md: { 1: () => refresherTermsMd1Data, 2: () => refresherTermsMd2Data, 3: () => refresherTermsMd3Data, 4: () => refresherTermsMd4Data, 5: () => refresherTermsMd5Data, 6: () => refresherTermsMd6Data } };
 let fsrsPoolCache = null, fsrsScope = "all", fsrsQ = [], fsrsI = 0, fsrsStats = { rated: 0, mast: {}, cnt: {}, total: 0 }, fsrsBusy = false, fsrsPushTimer = null, fsrsRated = false, fsrsWait = [], fsrsSnap = null, fsrsUndoStack = [];
-function fsrsDay() { const d = new Date(); return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); }
+// Storage rule (LAX 2026-12-14): nothing of FSRS Review is kept on the device. All progress lives in Firestore users/<uid>/fsrs/{cards,state}; FSM is only the in-memory copy of what the account holds (it is rebuilt from the account every time the review opens). The only browser storage left is a per-tab device id in sessionStorage (it identifies the tab for the use-this-device lock).
+const FSM = { cards: {}, ls: {}, migrated: false, legacy: false };
+let fsrsShadow = {}, fsrsForce = new Set(), fsrsProg = { d: 0, n: {}, l: {} }, fsrsProgDirty = false, fsrsStateName = "state", fsrsPushing = null, fsrsPushAgain = false;
+function fsrsDay() { return Math.floor(Date.parse(fsrsManilaKey() + "T00:00:00Z") / 864e5); } // Manila calendar day on every device
 function fsrsPool() {
   if (fsrsPoolCache) return fsrsPoolCache;
   const out = [], seen = {};
@@ -62218,15 +62221,13 @@ function fsrsPool() {
   return (fsrsPoolCache = out);
 }
 const fsrsLabel = it => FSRS_NAMES[it.sub] + " Terms Set " + it.set + " · #" + it.num;
-function fsrsLoad() { try { return JSON.parse(localStorage.getItem("fsrsCardsV1") || "{}") || {}; } catch (e) { return {}; } }
-function fsrsSave(m) { try { localStorage.setItem("fsrsCardsV1", JSON.stringify(m)); } catch (e) { /* ignore */ } }
-function fsrsDirty() { try { return JSON.parse(localStorage.getItem("fsrsDirtyV1") || "[]"); } catch (e) { return []; } }
-function fsrsSetDirty(a) { try { localStorage.setItem("fsrsDirtyV1", JSON.stringify(a)); } catch (e) { /* ignore */ } }
-function fsrsPbOn() { return localStorage.getItem("fsrsPreboardsOnV1") === "1"; }
-function fsrsPbDate() { const v = localStorage.getItem("fsrsPreboardsDateV1"); return /^\d{4}-\d{2}-\d{2}$/.test(v || "") ? v : ""; }
+function fsrsLoad() { return FSM.cards; }
+function fsrsSave(m) { FSM.cards = m; fsrsPushSoon(); }
+function fsrsPbOn() { return fsrsLS("fsrsPreboardsOnV1") === "1"; }
+function fsrsPbDate() { const v = fsrsLS("fsrsPreboardsDateV1"); return /^\d{4}-\d{2}-\d{2}$/.test(v || "") ? v : ""; }
 function fsrsPbDays() { const d = fsrsPbDate(); if (!d) return 1; const p = d.split("-"); return Math.max(1, Math.floor(Date.UTC(+p[0], +p[1] - 1, +p[2]) / 864e5) - fsrsDay()); }
 function fsrsPbPerDay() { const m = fsrsLoad(), today = fsrsDay(); let fresh = 0, newToday = 0; fsrsPool().filter(fsrsInScope).forEach(it => { const c = m[it.key]; if (!c) fresh++; else if (c[6] === today) newToday++; }); return Math.max(1, Math.ceil((fresh + newToday) / fsrsPbDays())); }
-function fsrsLimit() { if (fsrsPbOn()) return fsrsPbPerDay(); const v = +localStorage.getItem("fsrsNewPerDayV1"); return v > 0 ? v : 20; }
+function fsrsLimit() { if (fsrsPbOn()) return fsrsPbPerDay(); const v = +fsrsLS("fsrsNewPerDayV1"); return v > 0 ? v : 20; }
 // ---- account sync (Firestore users/<uid>/fsrs/cards, field c) ----
 function fsrsCloud() { try { const c = window.__meFsrsCloud && window.__meFsrsCloud(); return c && c.fb && c.uid ? c : null; } catch (e) { return null; } }
 function fsrsSyncMsg(t) { const e = document.getElementById("fsrs-sync"); if (!e) return; const c = fsrsCloud(); e.textContent = (fsrsNote ? fsrsNote + " " : "") + t + (c && /^Synced/.test(t) ? " (account ending " + String(c.uid).slice(-4) + ")" : ""); }
@@ -62234,7 +62235,11 @@ function fsrsSyncMsg(t) { const e = document.getElementById("fsrs-sync"); if (!e
 function fsrsWaitCloud(ms) { return new Promise(res => { const t0 = Date.now(), tick = () => { if (fsrsCloud()) return res(true); if (Date.now() - t0 >= ms) return res(false); setTimeout(tick, 400); }; tick(); }); }
 let fsrsLatePull = false, fsrsAdopting = false, fsrsNote = "", fsrsLastSess = "";
 // ---- settings sync: set filter, new terms per day, Preboards on/date. Stored in the same account document as the key "~s" of the card map (no rule change); the newest change wins, the local copy is used offline. The in-progress session stays on the device (a queue that two devices edit at once would overwrite each other).
-const fsrsLS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { /* ignore */ } return null; };
+const fsrsLS = (k, v) => {
+  if (k === "fsrsDevV1") { if (v === undefined) { let x = null; try { x = sessionStorage.getItem(k); } catch (e) { /* ignore */ } return x || FSM.ls[k] || null; } FSM.ls[k] = v; try { sessionStorage.setItem(k, v); } catch (e) { /* ignore */ } return null; }
+  if (v === undefined) return Object.prototype.hasOwnProperty.call(FSM.ls, k) ? FSM.ls[k] : null;
+  FSM.ls[k] = String(v); return null;
+};
 const fsrsSetTs = () => +fsrsLS("fsrsSetTsV1") || 0;
 function fsrsSetsGet() { return [fsrsSetTs(), fsrsLS("fsrsPreboardsOnV1") === "1" ? 1 : 0, fsrsLS("fsrsPreboardsDateV1") || "", +fsrsLS("fsrsNewPerDayV1") || 0, fsrsScope]; }
 function fsrsSetsApply(a) { fsrsLS("fsrsSetTsV1", String(a[0])); fsrsLS("fsrsPreboardsOnV1", a[1] ? "1" : "0"); fsrsLS("fsrsPreboardsDateV1", a[2] || ""); fsrsLS("fsrsNewPerDayV1", String(a[3] || 0)); fsrsLS("fsrsScopeV1", a[4] || "all"); fsrsScope = a[4] || "all"; }
@@ -62245,25 +62250,30 @@ function fsrsSetsMerge(rs) {
   else if (fsrsSetTs() > 0) fsrsLS("fsrsSetDirtyV1", "1");
   return false;
 }
-// ---- session sync: key "~sess" = [time, device id, session JSON text] (without the undo history, which stays on the device). Newest write wins; a session from another device is adopted only for today with the same settings.
+// ---- session sync: key "~sess" = [time, device id, session JSON text incl. the Undo history (last 10 steps)] in users/<uid>/fsrs/state. Newest write wins (a write is refused inside a transaction when the account holds a newer one from another tab); a session is adopted only for today with the same settings.
 function fsrsSessAdopt(rs) {
   try {
-    if (!Array.isArray(rs) || rs.length < 3 || rs[1] === fsrsDev() || !(+rs[0] > (+fsrsLS("fsrsSessTsV1") || 0))) return false;
+    if (!Array.isArray(rs) || rs.length < 3 || !(+rs[0] > (+fsrsLS("fsrsSessTsV1") || 0))) return false;
+    if (rs[1] === fsrsDev() && fsrsLS("fsrsSessV1")) return false;
     const sv = JSON.parse(rs[2]);
     if (!sv || sv.day !== fsrsDay() || (sv.G || 0) !== fsrsSetTs() || !Array.isArray(sv.Q)) return false;
-    sv.U = []; fsrsLS("fsrsSessV1", JSON.stringify(sv)); fsrsLS("fsrsSessTsV1", String(rs[0])); fsrsLS("fsrsSessDirtyV1", "0"); fsrsLastSess = rs[2];
-    fsrsNote = "Continued from another device."; setTimeout(() => { fsrsNote = ""; }, 8000);
+    fsrsLS("fsrsSessV1", JSON.stringify(sv)); fsrsLS("fsrsSessTsV1", String(rs[0])); fsrsLS("fsrsSessDirtyV1", "0"); fsrsLastSess = rs[2];
+    if (rs[1] !== fsrsDev()) { fsrsNote = "Continued from another device."; setTimeout(() => { fsrsNote = ""; }, 8000); }
     return true;
   } catch (e) { return false; }
 }
+function fsrsRebuildFromAdopt() {
+  const v = document.getElementById("view-fsrs"); if (!v || !v.classList.contains("active") || fsrsBusy || fsrsBlocked) return;
+  if (fsrsRated || v.querySelector(".tmb-card[data-done]")) return; // the card on screen is being answered
+  fsrsAdopting = true;
+  try { fsrsDrawCtl(); if (fsrsSessRestore()) fsrsDrawCtl(); else fsrsBuild(); fsrsShow(); } finally { fsrsAdopting = false; }
+}
 function fsrsSessPoll() {
   const v = document.getElementById("view-fsrs");
-  if (fsrsBlocked || !v || !v.classList.contains("active") || document.visibilityState === "hidden" || fsrsBusy || fsrsRated || fsrsLS("fsrsSessDirtyV1") === "1" || fsrsLS("fsrsSetDirtyV1") === "1" || fsrsDirty().length) return;
+  if (fsrsBlocked || !v || !v.classList.contains("active") || document.visibilityState === "hidden" || fsrsBusy || fsrsRated || fsrsLS("fsrsSessDirtyV1") === "1" || fsrsLS("fsrsSetDirtyV1") === "1" || fsrsHasPending()) return;
   if (v.querySelector(".tmb-card[data-done]")) return; // the card on screen is being answered
   const c = fsrsCloud(); if (!c) return;
-  const fs = c.fb.fs, ref = fs.doc(c.fb.db, "users", c.uid, "fsrs", "cards");
-  fs.getDoc(ref).then(snap => {
-    const r = (snap.exists() && snap.data().c) || {};
+  fsrsGetDoc(c, fsrsStateName).then(r => {
     if (fsrsRated || v.querySelector(".tmb-card[data-done]") || fsrsLS("fsrsSessDirtyV1") === "1") return;
     const ch = fsrsSetsMerge(r["~s"]), ad = fsrsSessAdopt(r["~sess"]);
     if (!ch && !ad) return;
@@ -62277,52 +62287,144 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 window.addEventListener("focus", () => setTimeout(fsrsSessPoll, 400));
 function fsrsSetsTouch() { fsrsLS("fsrsScopeV1", fsrsScope); fsrsLS("fsrsSetTsV1", String(Date.now())); fsrsLS("fsrsSetDirtyV1", "1"); fsrsPushSoon(); }
 const fsrsNewer = (a, b) => a[3] > b[3] || (a[3] === b[3] && a[5] > b[5]);
+const FSRS_LEGACY = ["fsrsCardsV1", "fsrsDirtyV1", "fsrsDelV1", "fsrsSessV1", "fsrsSessTsV1", "fsrsSessDirtyV1", "fsrsSetTsV1", "fsrsSetDirtyV1", "fsrsStudyV1", "fsrsStudyDirtyV1", "fsrsStudyGoalV1", "fsrsStudyGoalTsV1", "fsrsNewPerDayV1", "fsrsPreboardsOnV1", "fsrsPreboardsDateV1", "fsrsScopeV1", "fsrsDevV1"];
+// One-time migration: older versions kept progress in this browser's localStorage. Read it once into memory so the normal sync pushes whatever the account does not have yet (a newer account value always wins), then delete the local copy only after the push succeeded.
+function fsrsMigrateLegacy() {
+  if (FSM.migrated) return; FSM.migrated = true;
+  try {
+    const L = window.localStorage; let any = false;
+    FSRS_LEGACY.forEach(k => { if (L.getItem(k) !== null) any = true; });
+    if (!any) return; FSM.legacy = true;
+    try { const cd = JSON.parse(L.getItem("fsrsCardsV1") || "null"); if (cd && typeof cd === "object") Object.keys(cd).forEach(k => { if (Array.isArray(cd[k])) FSM.cards[k] = cd[k]; }); } catch (e) { /* ignore */ }
+    ["fsrsSessV1", "fsrsSessTsV1", "fsrsSetTsV1", "fsrsStudyV1", "fsrsStudyGoalV1", "fsrsStudyGoalTsV1", "fsrsNewPerDayV1", "fsrsPreboardsOnV1", "fsrsPreboardsDateV1", "fsrsScopeV1"].forEach(k => { const v = L.getItem(k); if (v !== null) fsrsLS(k, v); });
+    if (fsrsSetTs() > 0) fsrsLS("fsrsSetDirtyV1", "1");
+    if (fsrsLS("fsrsSessV1")) fsrsLS("fsrsSessDirtyV1", "1");
+    if (fsrsLS("fsrsStudyV1")) fsrsLS("fsrsStudyDirtyV1", "1");
+    fsrsScope = fsrsLS("fsrsScopeV1") || fsrsScope;
+  } catch (e) { /* ignore */ }
+}
+function fsrsLegacyClear() { if (!FSM.legacy) return; FSM.legacy = false; try { FSRS_LEGACY.forEach(k => window.localStorage.removeItem(k)); } catch (e) { /* ignore */ } }
+function fsrsRef(c, name) { return c.fb.fs.doc(c.fb.db, "users", c.uid, "fsrs", name); }
+function fsrsGetDoc(c, name) { return Promise.race([c.fb.fs.getDoc(fsrsRef(c, name)), new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 8000))]).then(snap => (snap.exists() && snap.data().c) || {}); }
+// Everything except the cards goes to the doc "state" (Firestore rules must allow it); until the new rules are published a refused write moves it back into the doc "cards" (the old layout) for this page load.
+async function fsrsStSet(c, part) {
+  const w = name => c.fb.fs.setDoc(fsrsRef(c, name), { c: part, u: c.fb.fs.serverTimestamp() }, { merge: true });
+  try { return await w(fsrsStateName); } catch (e) { if (e && e.code === "permission-denied" && fsrsStateName === "state") { fsrsStateName = "cards"; return w("cards"); } throw e; }
+}
 function fsrsPull(waited) {
   const c = fsrsCloud();
   if (!c && !waited) { fsrsSyncMsg("Connecting to your account..."); return fsrsWaitCloud(12000).then(() => fsrsPull(true)); }
-  if (!c) {
-    fsrsSyncMsg("Saved on this device only. Log in to an account to sync your progress to your other devices.");
-    if (!fsrsLatePull) { fsrsLatePull = true; fsrsWaitCloud(90000).then(ok => { fsrsLatePull = false; if (ok) fsrsPull(true).then(() => { const v = document.getElementById("view-fsrs"); if (v && v.classList.contains("active") && !fsrsBusy && fsrsQ.length <= 1 && !fsrsStats.rated) { try { fsrsBuild(); fsrsShow(); } catch (e) {} } }); }); }
-    return Promise.resolve(false);
-  }
+  if (!c) { fsrsSyncMsg("Not signed in or offline."); return Promise.resolve(false); }
   fsrsSyncMsg("Syncing with your account...");
-  const fs = c.fb.fs, ref = fs.doc(c.fb.db, "users", c.uid, "fsrs", "cards");
-  return Promise.race([fs.getDoc(ref), new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 8000))]).then(snap => {
-    const remote = (snap.exists() && snap.data().c) || {}, local = fsrsLoad(), dirty = new Set(fsrsDirty()), del = new Set(fsrsDel());
-    Object.keys(remote).forEach(k => { if (k[0] !== "~" && Array.isArray(remote[k]) && !del.has(k) && !dirty.has(k) && (!local[k] || fsrsNewer(remote[k], local[k]))) local[k] = remote[k]; });
-    Object.keys(local).forEach(k => { if (!remote[k] || fsrsNewer(local[k], remote[k])) dirty.add(k); });
-    fsrsSave(local); fsrsSetDirty([...dirty]);
-    fsrsSetsMerge(remote["~s"]); fsrsSessAdopt(remote["~sess"]); fsrsStudyMerge(remote["~st"]); fsrsTmMerge(remote["~tm"], true);
-    return fsrsPush().then(() => true);
-  }).catch(() => { fsrsSyncMsg("Could not reach your account right now. Your progress is saved on this device and syncs the next time."); return false; });
+  fsrsMigrateLegacy();
+  return Promise.all([fsrsGetDoc(c, "cards"), fsrsStateName === "state" ? fsrsGetDoc(c, "state") : Promise.resolve({})]).then(rr => {
+    const remote = rr[0], st = rr[1], local = FSM.cards, oldShadow = fsrsShadow, next = {};
+    Object.keys(remote).forEach(k => {
+      if (k[0] === "~" || !Array.isArray(remote[k])) return;
+      next[k] = JSON.stringify(remote[k]);
+      const l = local[k], unsent = l && JSON.stringify(l) !== oldShadow[k];
+      if (!l || !unsent || fsrsNewer(remote[k], l)) local[k] = remote[k];
+    });
+    Object.keys(local).forEach(k => { if (!(k in next) && oldShadow[k] !== undefined) delete local[k]; }); // deleted on another tab
+    fsrsShadow = next;
+    const rp = remote["~prog"];
+    if (rp && typeof rp === "object" && +rp.d >= fsrsProg.d && !(fsrsProgDirty && +rp.d === fsrsProg.d)) { fsrsProg = { d: +rp.d, n: rp.n || {}, l: rp.l || {} }; fsrsProgDirty = false; }
+    [remote, st].forEach(r => { fsrsSetsMerge(r["~s"]); fsrsSessAdopt(r["~sess"]); fsrsStudyMerge(r["~st"]); fsrsTmMerge(r["~tm"], true); });
+    if (fsrsStateName === "state") { // move keys of the old layout into the doc "state"
+      if (remote["~s"] && !st["~s"]) fsrsLS("fsrsSetDirtyV1", "1");
+      if (remote["~sess"] && !st["~sess"] && fsrsLS("fsrsSessV1")) fsrsLS("fsrsSessDirtyV1", "1");
+      if (remote["~st"] && !st["~st"] && fsrsLS("fsrsStudyV1")) fsrsLS("fsrsStudyDirtyV1", "1");
+    }
+    return fsrsPush().then(ok => { if (ok) fsrsLegacyClear(); return true; });
+  }).catch(e => { try { console.warn("FSRS sync", e); } catch (x) { /* ignore */ } fsrsSyncMsg("Could not reach your account right now."); return false; });
 }
-function fsrsPush() {
-  if (fsrsBlocked) return Promise.resolve();
-  const c = fsrsCloud(), dirty = fsrsDirty(), del = fsrsDel();
-  if (c && del.length) {
-    const fs = c.fb.fs, ref = fs.doc(c.fb.db, "users", c.uid, "fsrs", "cards"), up = {}; del.forEach(k => { up["c." + k] = fs.deleteField(); });
-    return fs.updateDoc(ref, up).then(() => { fsrsSetDel(fsrsDel().filter(k => del.indexOf(k) < 0)); return fsrsPush(); }, e => { if (e && e.code === "not-found") { fsrsSetDel([]); return fsrsPush(); } fsrsSyncMsg("Could not save to your account (check that the latest Firestore rules are published). Progress is kept on this device."); });
+// cards that differ from what the account last had (upserts) or that the account has and we no longer have (deletes, only from Undo)
+function fsrsCardsPending() {
+  const m = FSM.cards, up = [], del = [];
+  Object.keys(m).forEach(k => { if (JSON.stringify(m[k]) !== fsrsShadow[k]) up.push(k); });
+  Object.keys(fsrsShadow).forEach(k => { if (!m[k]) del.push(k); });
+  return { up, del };
+}
+function fsrsHasPending() { const p = fsrsCardsPending(); return !!(p.up.length || p.del.length || fsrsProgDirty || fsrsLS("fsrsSetDirtyV1") === "1" || fsrsLS("fsrsSessDirtyV1") === "1" || fsrsLS("fsrsStudyDirtyV1") === "1"); }
+// One write path, always inside a Firestore transaction: a card is written only when the account does not hold a newer review of it (more reviews, or the same count on a later day); Undo is the only forced write. A newer account value is adopted instead.
+async function fsrsCardsPush(c) {
+  const fs = c.fb.fs, pend = fsrsCardsPending();
+  if (!pend.up.length && !pend.del.length && !fsrsProgDirty) return;
+  const m = FSM.cards, snapJson = {}, snapVal = {}; pend.up.forEach(k => { snapJson[k] = JSON.stringify(m[k]); snapVal[k] = m[k]; });
+  const progSent = fsrsProgDirty ? JSON.parse(JSON.stringify(fsrsProg)) : null, cref = fsrsRef(c, "cards");
+  const res = await fs.runTransaction(c.fb.db, async tx => {
+    const snap = await tx.get(cref), r = (snap.exists() && snap.data().c) || {}, upd = {}, adopt = {}, sent = [], gone = [];
+    pend.up.forEach(k => { const rem = r[k]; if (Array.isArray(rem) && !fsrsForce.has(k) && fsrsNewer(rem, snapVal[k])) adopt[k] = rem; else { upd[k] = snapVal[k]; sent.push(k); } });
+    pend.del.forEach(k => { upd[k] = fs.deleteField(); gone.push(k); });
+    let progOk = false;
+    if (progSent) { const rp = r["~prog"]; if (rp && +rp.d > progSent.d) { /* the account holds a later day */ } else { upd["~prog"] = progSent; progOk = true; } }
+    if (Object.keys(upd).length) tx.set(cref, { c: upd, u: fs.serverTimestamp() }, { merge: true });
+    return { adopt, sent, gone, progOk, rprog: r["~prog"] };
+  });
+  res.sent.forEach(k => { fsrsShadow[k] = snapJson[k]; fsrsForce.delete(k); });
+  res.gone.forEach(k => { delete fsrsShadow[k]; fsrsForce.delete(k); });
+  let adopted = false;
+  Object.keys(res.adopt).forEach(k => { m[k] = res.adopt[k]; fsrsShadow[k] = JSON.stringify(res.adopt[k]); fsrsForce.delete(k); adopted = true; });
+  if (progSent) { if (res.progOk) { if (JSON.stringify(fsrsProg) === JSON.stringify(progSent)) fsrsProgDirty = false; } else { const rp = res.rprog; if (rp && typeof rp === "object") { fsrsProg = { d: +rp.d, n: rp.n || {}, l: rp.l || {} }; fsrsProgDirty = false; } } }
+  if (adopted) { try { fsrsStat(); } catch (e) { /* ignore */ } }
+}
+async function fsrsStatePush(c) {
+  const fs = c.fb.fs, db = c.fb.db;
+  const fl = { set: fsrsLS("fsrsSetDirtyV1") === "1", sess: fsrsLS("fsrsSessDirtyV1") === "1", st: fsrsLS("fsrsStudyDirtyV1") === "1" };
+  if (!fl.set && !fl.sess && !fl.st) return;
+  const sessStr = fl.sess ? fsrsLS("fsrsSessV1") : null, sessTs = fsrsLS("fsrsSessTsV1"), setSent = fl.set ? fsrsSetsGet() : null, stSent = fl.st ? fsrsStudyLoad() : null;
+  const run = name => { const ref = fsrsRef(c, name); return fs.runTransaction(db, async tx => {
+    const snap = await tx.get(ref), r = (snap.exists() && snap.data().c) || {}, o = {}, res = { r, o, skipSet: false, skipSess: false };
+    if (setSent) { const rs = r["~s"]; if (Array.isArray(rs) && +rs[0] > setSent[0]) res.skipSet = true; else o["~s"] = setSent; }
+    if (stSent) { const merged = JSON.parse(JSON.stringify(stSent)), rst = r["~st"]; if (rst && typeof rst === "object") Object.keys(rst).forEach(k => { if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !Array.isArray(rst[k])) return; const l = merged[k] || [0, 0, 0]; merged[k] = [0, 1, 2].map(i => Math.max(+l[i] || 0, +rst[k][i] || 0)); }); o["~st"] = merged; }
+    if (sessStr) { const rs = r["~sess"]; if (Array.isArray(rs) && rs[1] !== fsrsDev() && +rs[0] > (+sessTs || 0)) res.skipSess = true; else o["~sess"] = [+sessTs || Date.now(), fsrsDev(), sessStr]; }
+    if (Object.keys(o).length) tx.set(ref, { c: o, u: fs.serverTimestamp() }, { merge: true });
+    return res;
+  }); };
+  let res;
+  try { res = await run(fsrsStateName); } catch (e) { if (e && e.code === "permission-denied" && fsrsStateName === "state") { fsrsStateName = "cards"; res = await run("cards"); } else throw e; }
+  if (res.o["~s"] && JSON.stringify(setSent) === JSON.stringify(fsrsSetsGet())) fsrsLS("fsrsSetDirtyV1", "0");
+  if (res.o["~st"]) { fsrsStudyMerge(res.r["~st"]); if (JSON.stringify(fsrsStudyLoad()) === JSON.stringify(res.o["~st"])) fsrsLS("fsrsStudyDirtyV1", "0"); }
+  if (res.o["~sess"]) { fsrsLastSess = sessStr; if (fsrsLS("fsrsSessTsV1") === sessTs) fsrsLS("fsrsSessDirtyV1", "0"); }
+  if (res.skipSet || res.skipSess) { // the account holds a newer setting or session from another tab: take it
+    let ch = false;
+    if (res.skipSet) ch = fsrsSetsMerge(res.r["~s"]) || ch;
+    if (res.skipSess) { const ad = fsrsSessAdopt(res.r["~sess"]); if (!ad) fsrsLS("fsrsSessDirtyV1", "0"); ch = true; }
+    if (ch) setTimeout(fsrsRebuildFromAdopt, 0);
   }
-  const setDirty = fsrsLS("fsrsSetDirtyV1") === "1", sessDirty = fsrsLS("fsrsSessDirtyV1") === "1", stDirty = fsrsLS("fsrsStudyDirtyV1") === "1";
-  if (!c || (!dirty.length && !setDirty && !sessDirty && !stDirty)) { if (c) fsrsSyncMsg("Synced with your account."); return Promise.resolve(); }
-  const fs = c.fb.fs, ref = fs.doc(c.fb.db, "users", c.uid, "fsrs", "cards"), m = fsrsLoad(), part = dirty.slice(0, 400), obj = {};
-  part.forEach(k => { if (m[k]) obj[k] = m[k]; });
-  const sent = setDirty ? fsrsSetsGet() : null; if (sent) obj["~s"] = sent;
-  const stSent = stDirty ? JSON.stringify(fsrsStudyLoad()) : null; if (stSent) obj["~st"] = JSON.parse(stSent);
-  const sessStr = sessDirty ? (() => { try { const o = JSON.parse(fsrsLS("fsrsSessV1")); o.U = []; return JSON.stringify(o); } catch (e) { return null; } })() : null, sessTs = fsrsLS("fsrsSessTsV1");
-  if (sessStr && sessStr !== fsrsLastSess) obj["~sess"] = [+sessTs || Date.now(), fsrsDev(), sessStr];
-  return fs.setDoc(ref, { c: obj, u: fs.serverTimestamp() }, { merge: true }).then(() => {
-    const rest = fsrsDirty().filter(k => !(part.indexOf(k) >= 0 && JSON.stringify(fsrsLoad()[k]) === JSON.stringify(obj[k])));
-    fsrsSetDirty(rest);
-    if (sent && JSON.stringify(sent) === JSON.stringify(fsrsSetsGet())) fsrsLS("fsrsSetDirtyV1", "0");
-    if (stSent && stSent === JSON.stringify(fsrsStudyLoad())) fsrsLS("fsrsStudyDirtyV1", "0");
-    if (sessDirty && fsrsLS("fsrsSessTsV1") === sessTs) { fsrsLS("fsrsSessDirtyV1", "0"); if (sessStr) fsrsLastSess = sessStr; }
-    if (rest.length && rest.length < dirty.length) return fsrsPush();
-    fsrsSyncMsg("Synced with your account.");
-  }).catch(() => { fsrsSyncMsg("Could not save to your account (check that the latest Firestore rules are published). Progress is kept on this device."); });
 }
-function fsrsPushSoon() { clearTimeout(fsrsPushTimer); fsrsPushTimer = setTimeout(fsrsPush, 1500); }
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && (fsrsDirty().length || fsrsLS("fsrsSetDirtyV1") === "1" || fsrsLS("fsrsSessDirtyV1") === "1" || fsrsLS("fsrsStudyDirtyV1") === "1")) fsrsPush(); });
+async function fsrsPushOnce(c) {
+  await fsrsCardsPush(c);
+  await fsrsStatePush(c);
+  return true;
+}
+function fsrsPush(force) {
+  if (fsrsBlocked && !force) return Promise.resolve(false);
+  const c = fsrsCloud(); if (!c) return Promise.resolve(false);
+  if (fsrsPushing) { fsrsPushAgain = true; return fsrsPushing; }
+  fsrsPushing = fsrsPushOnce(c).then(() => true, e => { try { console.warn("FSRS save", e); } catch (x) { /* ignore */ } fsrsSyncMsg("Could not save to your account (check the internet connection and that the latest Firestore rules are published). Retrying."); clearTimeout(fsrsPushTimer); fsrsPushTimer = setTimeout(fsrsPush, 8000); return false; }).then(ok => {
+    fsrsPushing = null; const again = fsrsPushAgain; fsrsPushAgain = false;
+    if (ok && again && fsrsHasPending()) return fsrsPush();
+    if (ok) fsrsSyncMsg("Synced with your account.");
+    return ok;
+  });
+  return fsrsPushing;
+}
+// Saving never waits for the answer buttons: the account is written when you go idle (15 s without an answer), when another device shows up (see fsrsReqCheck), when the tab is hidden or closed, and at the latest every 3 minutes in the background.
+const FSRS_IDLE_SAVE_MS = 15000, FSRS_MAX_SAVE_MS = 180000; let fsrsPushFirst = 0, fsrsReqSeen = 0;
+function fsrsPushSoon() { const now = Date.now(); if (!fsrsPushFirst) fsrsPushFirst = now; clearTimeout(fsrsPushTimer); fsrsPushTimer = setTimeout(() => { fsrsPushFirst = 0; fsrsPush(); }, Math.max(0, Math.min(FSRS_IDLE_SAVE_MS, fsrsPushFirst + FSRS_MAX_SAVE_MS - now))); }
+// Second device detected: the device that wants to take over writes "~req"; the device that is in use saves at once and answers with "~flush", then the new device loads the account.
+function fsrsReqCheck(r) {
+  const rq = r && r["~req"], c = fsrsCloud();
+  if (!c || fsrsBlocked || !Array.isArray(rq) || rq[1] === fsrsDev() || !(+rq[0] > fsrsReqSeen) || Date.now() - +rq[0] > 120000) return;
+  fsrsReqSeen = +rq[0];
+  fsrsPush().then(ok => { if (ok) fsrsStSet(c, { "~flush": [Date.now(), fsrsDev(), +rq[0]] }).catch(() => {}); });
+}
+function fsrsReqSend(ts) { const c = fsrsCloud(); return c ? fsrsStSet(c, { "~req": [ts, fsrsDev()] }).catch(() => {}) : Promise.resolve(); }
+function fsrsWaitFlush(ts, ms) { return new Promise(res => { const c = fsrsCloud(), t0 = Date.now(); const tick = () => { if (!c || Date.now() - t0 >= ms) return res(false); fsrsGetDoc(c, fsrsStateName).then(r => { const f = r["~flush"]; if (Array.isArray(f) && +f[2] === ts) return res(true); setTimeout(tick, 1000); }).catch(() => setTimeout(tick, 1000)); }; tick(); }); }
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && fsrsHasPending()) fsrsPush(); });
+window.addEventListener("pagehide", () => { if (fsrsHasPending()) fsrsPush(); });
+
 // ---- queue ----
 function fsrsInScope(it) { return fsrsScope === "all" || it.sub === fsrsScope; }
 function fsrsCounts() {
@@ -62331,29 +62433,44 @@ function fsrsCounts() {
   pool.forEach(it => { const c = m[it.key]; if (!c) fresh++; else { if (c[5] === today) mastered++; if (c[0] <= today) due++; if (c[6] === today) newToday++; if (c[1] >= 21) learned++; } });
   return { due, fresh, newToday, learned, mastered, total: pool.length, newLeft: Math.min(fresh, Math.max(0, fsrsLimit() - newToday)) };
 }
-function fsrsBuild() {
-  const m = fsrsLoad(), today = fsrsDay(), pool = fsrsPool().filter(fsrsInScope), k = fsrsCounts();
-  const due = pool.filter(it => m[it.key] && m[it.key][0] <= today).sort((a, b) => m[a.key][0] - m[b.key][0] || Math.random() - 0.5);
-  const fresh = idtShuffle(pool.filter(it => !m[it.key])).slice(0, k.newLeft);
-  fsrsQ = due.map(it => ({ it, kind: "due" })).concat(fresh.map(it => ({ it, kind: "new" }))); fsrsI = 0; fsrsWait = []; fsrsUndoStack = []; fsrsSnap = null; fsrsStats = { rated: 0, mast: {}, cnt: {}, total: fsrsQ.length };
+// Today's progress (Right n/5, Again) lives in the account too (key "~prog" of the doc "cards": { d: day, n: {term: right answers}, l: {term: answered wrong} }), so a queue that has to be rebuilt (app update, other device, settings change) starts from that progress and never from 0/5. New terms are picked in a fixed order for the day (not random): terms already started first, then a day-seeded order, so a rebuild gives the same terms.
+function fsrsProgToday() { const t = fsrsDay(); return fsrsProg.d === t ? fsrsProg : { d: t, n: {}, l: {} }; }
+function fsrsHash(s) { let x = 2166136261; for (let i = 0; i < s.length; i++) { x ^= s.charCodeAt(i); x = Math.imul(x, 16777619); } return x >>> 0; }
+function fsrsProgSync() {
+  const n = {}, l = {};
+  Object.keys(fsrsStats.cnt || {}).forEach(k => { if (fsrsStats.cnt[k] > 0) n[k] = fsrsStats.cnt[k]; });
+  Object.keys(fsrsStats.lap || {}).forEach(k => { if (fsrsStats.lap[k]) l[k] = 1; });
+  const np = { d: fsrsDay(), n, l };
+  if (JSON.stringify(np) !== JSON.stringify(fsrsProg)) { fsrsProg = np; fsrsProgDirty = true; }
 }
-// ---- Resume after a reload (same day, same device): the session (queue, current card, Right n/5, waiting cards, mastered/rated counts, Undo history) is kept in localStorage fsrsSessV1.
+function fsrsBuild() {
+  const m = fsrsLoad(), today = fsrsDay(), pool = fsrsPool().filter(fsrsInScope), k = fsrsCounts(), pg = fsrsProgToday();
+  const seed = k => fsrsHash(k + "|" + today);
+  const due = pool.filter(it => m[it.key] && m[it.key][0] <= today).sort((a, b) => m[a.key][0] - m[b.key][0] || seed(a.key) - seed(b.key));
+  const fresh0 = pool.filter(it => !m[it.key]), started = fresh0.filter(it => (pg.n[it.key] || 0) > 0 || pg.l[it.key]);
+  const rest = fresh0.filter(it => started.indexOf(it) < 0).sort((a, b) => seed(a.key) - seed(b.key));
+  const fresh = started.concat(rest).slice(0, Math.max(k.newLeft, started.length));
+  fsrsQ = due.map(it => ({ it, kind: "due" })).concat(fresh.map(it => ({ it, kind: "new" }))); fsrsI = 0; fsrsWait = []; fsrsUndoStack = []; fsrsSnap = null; fsrsStats = { rated: 0, mast: {}, cnt: Object.assign({}, pg.n), lap: Object.assign({}, pg.l), total: fsrsQ.length };
+}
+// ---- Resume after a reload (same day, same device): the session (queue, current card, Right n/5, waiting cards, mastered/rated counts, Undo history) is kept in the account (state doc, key ~sess), not on the device.
 const fsrsSer = e => [e.it.key, e.kind];
 function fsrsSessSave() {
   try {
     const snap = x => ({ I: x.I, Q: x.Q.map(fsrsSer), W: x.W.map(w => [w.it.key, w.n, w.t, w.L ? 1 : 0]), S: x.S, key: x.key, prev: x.prev });
-    const str = JSON.stringify({ day: fsrsDay(), G: fsrsSetTs(), scope: fsrsScope, I: fsrsI, Q: fsrsQ.map(fsrsSer), W: fsrsWait.map(w => [w.it.key, w.n, w.t, w.L ? 1 : 0]), S: fsrsStats, U: fsrsUndoStack.map(snap) }); const same = localStorage.getItem("fsrsSessV1") === str; localStorage.setItem("fsrsSessV1", str);
-    if (!fsrsAdopting && !same) { const ts = Date.now(); fsrsLS("fsrsSessTsV1", String(ts)); fsrsLS("fsrsSessDirtyV1", "1"); fsrsPushSoon(); }
+    const str = JSON.stringify({ day: fsrsDay(), G: fsrsSetTs(), scope: fsrsScope, I: fsrsI, Q: fsrsQ.map(fsrsSer), W: fsrsWait.map(w => [w.it.key, w.n, w.t, w.L ? 1 : 0]), S: fsrsStats, U: fsrsUndoStack.slice(-10).map(snap) }); const same = fsrsLS("fsrsSessV1") === str; fsrsLS("fsrsSessV1", str);
+    if (!fsrsAdopting) fsrsProgSync();
+    if (!fsrsAdopting && !same) { fsrsLS("fsrsSessTsV1", String(Date.now())); fsrsLS("fsrsSessDirtyV1", "1"); }
+    if (!fsrsAdopting && (!same || fsrsProgDirty)) fsrsPushSoon();
   } catch (e) { /* ignore */ }
 }
 function fsrsSessRestore() {
   try {
-    const sv = JSON.parse(localStorage.getItem("fsrsSessV1") || "null"), by = {};
-    if (!sv || sv.day !== fsrsDay() || !Array.isArray(sv.Q) || (sv.G || 0) !== fsrsSetTs()) return false; // a session built with other settings (changed here or on another device) is not resumed
+    const sv = JSON.parse(fsrsLS("fsrsSessV1") || "null"), by = {};
+    if (!sv || sv.day !== fsrsDay() || !Array.isArray(sv.Q) || (sv.G || 0) !== fsrsSetTs()) return false; // a session built with other settings (changed here or on another device) is not resumed; the rebuild starts from the saved progress
     fsrsPool().forEach(p => { by[p.key] = p; });
     const q = a => a.filter(x => by[x[0]]).map(x => ({ it: by[x[0]], kind: x[1] })), w = a => a.filter(x => by[x[0]]).map(x => ({ it: by[x[0]], n: x[1], t: x[2], L: !!x[3] }));
-    const Q = q(sv.Q); if (Q.length !== sv.Q.length) return false; // a term no longer exists: start fresh
-    fsrsScope = sv.scope || "all"; fsrsQ = Q; fsrsWait = w(sv.W || []); fsrsI = Math.min(sv.I || 0, Q.length);
+    const Q = q(sv.Q), gone = sv.Q.slice(0, sv.I || 0).filter(x => !by[x[0]]).length; // a term that no longer exists is dropped, the rest of the session stays
+    fsrsScope = sv.scope || "all"; fsrsQ = Q; fsrsWait = w(sv.W || []); fsrsI = Math.min(Math.max(0, (sv.I || 0) - gone), Q.length);
     fsrsStats = { rated: sv.S.rated || 0, mast: sv.S.mast || {}, cnt: sv.S.cnt || {}, lap: sv.S.lap || {}, total: sv.S.total || Q.length };
     fsrsUndoStack = (sv.U || []).filter(u => u.Q.every(x => by[x[0]])).map(u => ({ I: u.I, Q: q(u.Q), W: w(u.W || []), S: u.S, key: u.key, prev: u.prev }));
     fsrsSnap = null; return true;
@@ -62366,29 +62483,38 @@ function fsrsOpen() {
   fsrsDrawCtl(); fsrsStudyDraw();
   fsrsLockCheck().then(st => { if (st === "other") { fsrsBusy = false; document.getElementById("fsrs-stage").textContent = ""; return; } return fsrsLoadAll(); });
 }
-function fsrsLoadAll() { fsrsBusy = true; return fsrsPull().then(() => { fsrsBusy = false; if (window.mePomo) window.mePomo.claim(); if (fsrsSessRestore()) fsrsDrawCtl(); else fsrsBuild(); fsrsShow(); }); }
+function fsrsOffline() {
+  const st = document.getElementById("fsrs-stage"); st.innerHTML = "";
+  const e = document.createElement("div"); e.className = "tm-empty"; e.textContent = "FSRS Review needs an internet connection and your signed-in account. Nothing is saved on this device.";
+  const b = document.createElement("button"); b.type = "button"; b.className = "fst-btn main"; b.textContent = "Try again"; b.onclick = () => { st.textContent = "Loading..."; fsrsOpen(); };
+  st.append(e, b);
+}
+function fsrsLoadAll() { fsrsBusy = true; return fsrsPull(!fsrsCloud()).then(ok => { fsrsBusy = false; if (!ok) { fsrsOffline(); return; } if (window.mePomo) window.mePomo.claim(); if (fsrsSessRestore()) fsrsDrawCtl(); else fsrsBuild(); fsrsShow(); }); }
 // ---- one active device at a time: key "~lock" = [heartbeat time, device id, claim time] in the same account document (no rule change). A heartbeat older than 2 minutes (or a released lock, time 0) is free. Last claim wins; a blocked device is blurred and stops saving (fsrsPush, session poll and the study timer check fsrsBlocked).
 let fsrsBlocked = false, fsrsClaimTs = 0;
 const FSRS_LOCK_MS = 120000;
-function fsrsLockRef(c) { return c.fb.fs.doc(c.fb.db, "users", c.uid, "fsrs", "cards"); }
+function fsrsLockRef(c) { return fsrsRef(c, fsrsStateName); }
 function fsrsLockOther(rs) { return Array.isArray(rs) && rs.length >= 3 && rs[1] !== fsrsDev() && +rs[0] > 0 && Date.now() - +rs[0] < FSRS_LOCK_MS; }
-function fsrsLockWrite(rel) { const c = fsrsCloud(); if (!c || fsrsBlocked) return Promise.resolve(); return c.fb.fs.setDoc(fsrsLockRef(c), { c: { "~lock": [rel ? 0 : Date.now(), fsrsDev(), fsrsClaimTs] } }, { merge: true }).catch(() => {}); }
+function fsrsLockWrite(rel) { const c = fsrsCloud(); if (!c || fsrsBlocked) return Promise.resolve(); return fsrsStSet(c, { "~lock": [rel ? 0 : Date.now(), fsrsDev(), fsrsClaimTs] }).catch(() => {}); }
 function fsrsLockUi(b) { fsrsBlocked = b; const v = document.getElementById("view-fsrs"), l = document.getElementById("fsrs-lock"); if (v) v.classList.toggle("fsrs-blocked", b); if (l) l.hidden = !b; }
-function fsrsLockGet() { const c = fsrsCloud(); if (!c) return Promise.resolve(undefined); return Promise.race([c.fb.fs.getDoc(fsrsLockRef(c)), new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 8000))]).then(snap => { const r = (snap.exists() && snap.data().c) || {}; return r["~lock"] || null; }).catch(() => undefined); }
+function fsrsLockGet() { const c = fsrsCloud(); if (!c) return Promise.resolve(undefined); return Promise.race([c.fb.fs.getDoc(fsrsLockRef(c)), new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 8000))]).then(snap => { const r = (snap.exists() && snap.data().c) || {}; fsrsReqCheck(r); return r["~lock"] || null; }).catch(() => undefined); }
 function fsrsLockCheck() {
   return fsrsWaitCloud(12000).then(ok => { if (!ok) { fsrsLockUi(false); return "free"; } return fsrsLockGet(); }).then(rs => {
-    if (rs !== "free" && fsrsLockOther(rs)) { fsrsLockUi(true); return "other"; }
+    if (rs !== "free" && fsrsLockOther(rs)) { fsrsLockUi(true); fsrsReqSend(Date.now()); return "other"; }
     fsrsLockUi(false); fsrsClaimTs = Date.now(); fsrsLockWrite(); return "free";
   });
 }
-function fsrsTakeOver() { fsrsClaimTs = Date.now(); fsrsLockUi(false); fsrsLockWrite(); document.getElementById("fsrs-stage").textContent = "Loading..."; fsrsLoadAll(); }
+function fsrsTakeOver() {
+  const ts = Date.now(), st = document.getElementById("fsrs-stage"); if (st) st.textContent = "Waiting for the other device to save...";
+  fsrsReqSend(ts).then(() => fsrsWaitFlush(ts, 10000)).then(() => { fsrsClaimTs = Date.now(); fsrsLockUi(false); fsrsLockWrite(); document.getElementById("fsrs-stage").textContent = "Loading..."; fsrsLoadAll(); });
+}
 function fsrsLockTick() {
   const v = document.getElementById("view-fsrs");
   if (!v || !v.classList.contains("active") || document.visibilityState === "hidden" || !fsrsCloud()) return;
   fsrsLockGet().then(rs => {
     if (rs === undefined) return;
     if (fsrsBlocked) { if (!fsrsLockOther(rs)) { fsrsClaimTs = Date.now(); fsrsLockUi(false); fsrsLockWrite(); fsrsLoadAll(); } return; }
-    if (fsrsLockOther(rs) && +rs[2] > fsrsClaimTs) { fsrsLockUi(true); fsrsStudyFlush(); return; }
+    if (fsrsLockOther(rs) && +rs[2] > fsrsClaimTs) { fsrsStudyFlush(); fsrsPush(true); fsrsLockUi(true); return; }
     if (!fsrsClaimTs) fsrsClaimTs = Date.now();
     fsrsLockWrite();
   });
@@ -62406,15 +62532,15 @@ function fsrsDrawCtl() {
   const lab = document.createElement("span"); lab.className = "fsrs-lab"; lab.textContent = "New terms per day: "; nw.appendChild(lab);
   [10, 20, 50, 100].forEach(n => {
     const b = document.createElement("button"); b.type = "button"; b.className = "idt-chip" + (!fsrsPbOn() && fsrsLimit() === n ? " on" : ""); b.textContent = n;
-    b.onclick = () => { try { localStorage.setItem("fsrsNewPerDayV1", String(n)); localStorage.setItem("fsrsPreboardsOnV1", "0"); } catch (e) { /* ignore */ } fsrsSetsTouch(); fsrsDrawCtl(); fsrsBuild(); fsrsShow(); }; nw.appendChild(b);
+    b.onclick = () => { try { fsrsLS("fsrsNewPerDayV1", String(n)); fsrsLS("fsrsPreboardsOnV1", "0"); } catch (e) { /* ignore */ } fsrsSetsTouch(); fsrsDrawCtl(); fsrsBuild(); fsrsShow(); }; nw.appendChild(b);
   });
   const pb = document.createElement("button"); pb.type = "button"; pb.className = "idt-chip" + (fsrsPbOn() ? " on" : ""); pb.textContent = "Preboards" + (fsrsPbOn() ? " \u00b7 " + fsrsPbPerDay() + "/day" : "");
-  pb.onclick = () => { try { if (!fsrsPbDate()) { const t = new Date(); t.setDate(t.getDate() + 4); localStorage.setItem("fsrsPreboardsDateV1", t.getFullYear() + "-" + String(t.getMonth() + 1).padStart(2, "0") + "-" + String(t.getDate()).padStart(2, "0")); } localStorage.setItem("fsrsPreboardsOnV1", fsrsPbOn() ? "0" : "1"); } catch (e) { /* ignore */ } fsrsSetsTouch(); fsrsDrawCtl(); fsrsBuild(); fsrsShow(); };
+  pb.onclick = () => { try { if (!fsrsPbDate()) { const t = new Date(); t.setDate(t.getDate() + 4); fsrsLS("fsrsPreboardsDateV1", t.getFullYear() + "-" + String(t.getMonth() + 1).padStart(2, "0") + "-" + String(t.getDate()).padStart(2, "0")); } fsrsLS("fsrsPreboardsOnV1", fsrsPbOn() ? "0" : "1"); } catch (e) { /* ignore */ } fsrsSetsTouch(); fsrsDrawCtl(); fsrsBuild(); fsrsShow(); };
   nw.appendChild(pb);
   if (fsrsPbOn()) {
     const l2 = document.createElement("span"); l2.className = "fsrs-lab"; l2.textContent = " Preboards date: "; nw.appendChild(l2);
     const di = document.createElement("input"); di.type = "date"; di.value = fsrsPbDate(); di.className = "fsrs-pbdate";
-    di.onchange = () => { try { localStorage.setItem("fsrsPreboardsDateV1", di.value); } catch (e) { /* ignore */ } fsrsSetsTouch(); fsrsDrawCtl(); fsrsBuild(); fsrsShow(); };
+    di.onchange = () => { try { fsrsLS("fsrsPreboardsDateV1", di.value); } catch (e) { /* ignore */ } fsrsSetsTouch(); fsrsDrawCtl(); fsrsBuild(); fsrsShow(); };
     nw.appendChild(di);
     const l3 = document.createElement("span"); l3.className = "fsrs-lab"; l3.textContent = " " + fsrsPbDays() + (fsrsPbDays() === 1 ? " day" : " days") + " left"; nw.appendChild(l3);
   }
@@ -62502,15 +62628,13 @@ function fsrsAdvance() {
   fsrsShow();
 }
 // ---- Undo: hold the button for 1 second (or hold the U key) to go back to the previous card; the state before that card was answered is restored, including the saved card.
-function fsrsDel() { try { return JSON.parse(localStorage.getItem("fsrsDelV1") || "[]"); } catch (e) { return []; } }
-function fsrsSetDel(a) { try { localStorage.setItem("fsrsDelV1", JSON.stringify(a)); } catch (e) { /* ignore */ } }
 function fsrsUndoBtn() { const b = document.getElementById("fsrs-undo"); if (b) b.disabled = !fsrsUndoStack.length; }
 function fsrsUndo() {
   const snap = fsrsUndoStack.pop(); if (!snap) { fsrsUndoBtn(); return; }
   fsrsI = snap.I; fsrsQ = snap.Q.slice(); fsrsWait = snap.W.map(w => Object.assign({}, w)); fsrsStats = JSON.parse(JSON.stringify(snap.S));
-  const m = fsrsLoad(), k = snap.key, dirty = fsrsDirty().filter(x => x !== k), del = fsrsDel().filter(x => x !== k);
-  if (snap.prev) { m[k] = snap.prev; dirty.push(k); } else if (m[k]) { delete m[k]; del.push(k); }
-  fsrsSave(m); fsrsSetDirty(dirty); fsrsSetDel(del);
+  const m = fsrsLoad(), k = snap.key;
+  if (snap.prev) m[k] = snap.prev; else if (m[k]) delete m[k];
+  fsrsForce.add(k); fsrsSave(m); // Undo is the one write that may replace a newer review of the same term
   clearTimeout(fsrsPushTimer); fsrsShow(); fsrsPushSoon();
 }
 (function () {
@@ -62533,14 +62657,12 @@ function fsrsUndo() {
 })();
 function fsrsRate(it, card, g) {
   if (fsrsRated) return; fsrsRated = true;
-  if (fsrsSnap && fsrsSnap.key) { fsrsUndoStack.push(fsrsSnap); if (fsrsUndoStack.length > 30) fsrsUndoStack.shift(); }
+  if (fsrsSnap && fsrsSnap.key) { fsrsUndoStack.push(fsrsSnap); if (fsrsUndoStack.length > 10) fsrsUndoStack.shift(); }
   // Again = repeat today: nothing is written to the schedule and the term keeps coming back; Hard (the pre-selection after 5 right answers) is the official rating, due tomorrow for a new term or after 5 right answers.
   if (g === 1) { fsrsRequeue(it); fsrsAdvance(); return; }
   const m = fsrsLoad(), today = fsrsDay(); m[it.key] = FSRS.apply(card, g, today); if (g === 2 && (!card || (fsrsStats.lap || {})[it.key])) m[it.key][0] = today + 1; fsrsSave(m);
-  const d = fsrsDirty(); if (d.indexOf(it.key) < 0) { d.push(it.key); fsrsSetDirty(d); }
-  fsrsSetDel(fsrsDel().filter(k => k !== it.key));
   fsrsStats.rated++; fsrsStats.mast[it.key] = 1;
-  fsrsAdvance(); fsrsPushSoon();
+  fsrsAdvance();
 }
 document.addEventListener("keydown", e => {
   const v = document.getElementById("view-fsrs"); if (!v || !v.classList.contains("active") || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -62548,10 +62670,10 @@ document.addEventListener("keydown", e => {
   else if (e.key === "Enter" || e.key === " ") { const n = v.querySelector(".fsrs-rate .fb-navbtn") || v.querySelector(".fsrs-rbtn.sug"); if (n) { e.preventDefault(); n.click(); } }
 });
 
-// ---- Study timer and calendar (FSRS Review only). Study time per Manila calendar day: { "YYYY-MM-DD": [seconds, cards answered, right answers] }, stored in localStorage fsrsStudyV1 and in the account document under the key "~st" (no rule change; per day the larger value wins). The timer counts only while the status is Studying: it pauses by itself after fsrsStudyIdleMin() minutes (default 1) without an answer, and an answer (right or wrong) resumes it.
+// ---- Study timer and calendar (FSRS Review only). Study time per Manila calendar day: { "YYYY-MM-DD": [seconds, cards answered, right answers] }, stored in the account document under the key "~st" (no rule change; per day the larger value wins). The timer counts only while the status is Studying: it pauses by itself after fsrsStudyIdleMin() minutes (default 1) without an answer, and an answer (right or wrong) resumes it.
 const FSRS_GOALS = [15, 30, 60, 90];
 function fsrsManilaKey(t) { return new Date(t === undefined ? Date.now() : t).toLocaleDateString("en-CA", { timeZone: "Asia/Manila" }); }
-function fsrsStudyLoad() { try { return JSON.parse(localStorage.getItem("fsrsStudyV1") || "{}") || {}; } catch (e) { return {}; } }
+function fsrsStudyLoad() { try { return JSON.parse(fsrsLS("fsrsStudyV1") || "{}") || {}; } catch (e) { return {}; } }
 function fsrsStudySave(m) { fsrsLS("fsrsStudyV1", JSON.stringify(m)); fsrsLS("fsrsStudyDirtyV1", "1"); fsrsPushSoon(); }
 function fsrsStudyMerge(rs) {
   if (!rs || typeof rs !== "object") return; const m = fsrsStudyLoad(); let ch = false;
@@ -62567,7 +62689,7 @@ function fsrsTmQueue(part) { fsrsTmPending = Object.assign(fsrsTmPending || {}, 
 function fsrsTmSend() {
   const c = fsrsCloud(); if (!c || !fsrsTmPending) return Promise.resolve();
   const p = fsrsTmPending; fsrsTmPending = null;
-  return c.fb.fs.setDoc(fsrsLockRef(c), { c: { "~tm": p } }, { merge: true }).catch(() => { fsrsTmPending = Object.assign(p, fsrsTmPending || {}); });
+  return fsrsStSet(c, { "~tm": p }).catch(() => { fsrsTmPending = Object.assign(p, fsrsTmPending || {}); });
 }
 function fsrsStIntentSet(on) { fsrsStIntent = on; if (!fsrsBlocked) { fsrsTmQueue({ st: [Date.now(), fsrsDev(), on ? 1 : 0] }); } }
 function fsrsStudyGoalSet(n) { const ts = Date.now(); fsrsLS("fsrsStudyGoalV1", String(n)); fsrsLS("fsrsStudyGoalTsV1", String(ts)); fsrsTmQueue({ g: [ts, n] }); }
@@ -62592,10 +62714,11 @@ function fsrsTmPoll() {
   fsrsTmSend();
   Promise.race([c.fb.fs.getDoc(fsrsLockRef(c)), new Promise((_, rej) => setTimeout(() => rej(new Error("timeout")), 8000))]).then(snap => {
     const r = (snap.exists() && snap.data().c) || {};
-    fsrsStudyMerge(r["~st"]); fsrsTmMerge(r["~tm"], false);
+    fsrsReqCheck(r); fsrsStudyMerge(r["~st"]); fsrsTmMerge(r["~tm"], false);
   }).catch(() => {});
 }
 setInterval(fsrsTmPoll, 30000);
+(function () { let n = 0; const t = setInterval(() => { n++; if (fsrsCloud()) { clearInterval(t); try { fsrsTmPoll(); } catch (e) { /* ignore */ } } else if (n > 60) clearInterval(t); }, 2000); })(); // the Pomodoro timer comes from the account, so read it as soon as the sign-in is ready
 /* v1.4.21.46: faster refresh (every 5 s) while a Pomodoro countdown is running or the study timer is on, so the other devices follow live */
 setInterval(() => { try { if (fsrsStOn || fsrsStRemote || (window.mePomo && window.mePomo.busy())) fsrsTmPoll(); } catch (e) {} }, 5000);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") setTimeout(fsrsTmPoll, 600); else fsrsTmSend(); });
@@ -142613,8 +142736,8 @@ document.addEventListener('click', function (e) {
 (function () {
   var KEY = "pomodoroV1", PRESETS = [[50, 10], [25, 5], [90, 15], [45, 15]];
   var S = { study: 50, rest: 10, custom: false, phase: "idle", next: "rest", endAt: 0, left: 0, running: false, ringing: false, own: true, ts: 0 };
-  try { var sv = JSON.parse(localStorage.getItem(KEY) || "null"); if (sv && typeof sv === "object") for (var k in S) if (k in sv) S[k] = sv[k]; } catch (e) {}
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+  try { var sv = JSON.parse(localStorage.getItem(KEY) || "null"); if (sv && typeof sv === "object") { S.study = sv.study || S.study; S.rest = sv.rest || S.rest; S.custom = !!sv.custom; } localStorage.removeItem(KEY); } catch (e) {} /* the timer is no longer kept on the device; only the old preset is read once, the running timer comes from the account */
+  function save() { /* nothing is stored on the device; push() writes the account */ }
   function clamp(v, lo, hi) { v = Math.round(+v); return isNaN(v) ? lo : Math.max(lo, Math.min(hi, v)); }
   S.study = clamp(S.study, 1, 600); S.rest = clamp(S.rest, 1, 600);
   /* ---- sound (v1.4.21.43: LAX's bell file event_bell_02.ogg, embedded as mp3 data URI for iOS; Web Audio synth bell stays as fallback) ---- */
@@ -142666,7 +142789,7 @@ document.addEventListener('click', function (e) {
   }
   function adopt(p) {
     try {
-      if (!Array.isArray(p) || p.length < 3 || p[1] === dev() || !(+p[0] > (S.ts || 0))) return false;
+      if (!Array.isArray(p) || p.length < 3 || (p[1] === dev() && (S.ts || 0) > 0) || !(+p[0] > (S.ts || 0))) return false;
       var r = p[2], now = Date.now(); if (!r || typeof r !== "object") return false;
       S.study = clamp(r.study, 1, 600); S.rest = clamp(r.rest, 1, 600); S.custom = !!r.custom; S.phase = r.phase === "study" || r.phase === "rest" || r.phase === "await" ? r.phase : "idle"; S.next = r.next === "study" ? "study" : "rest";
       S.ts = +p[0]; S.own = false; S.ringing = false; H = HR = !!r.held && r.phase === "study" && !!r.running; holdLeft = H ? (+r.left || 0) : 0; stopRing();
