@@ -142316,6 +142316,23 @@ document.addEventListener('click', function (e) {
     else if (document.caretRangeFromPoint) { var cr = document.caretRangeFromPoint(x, y); if (cr) { n = cr.startContainer; off = cr.startOffset; } }
     return n && n.nodeType === 3 ? { node: n, off: off } : null;
   }
+  /* a tap on a single punctuation character (parenthesis, period, question mark, ...) toggles exactly that character: the letter under the finger wins, otherwise a punctuation mark within a small touch margin of the tap */
+  function punctAt(node, fn, r, text, x, y) {
+    var base = offsetOf(r, fn, node, 0), best = -1, bd = 1e9, lo = Math.max(0, base - 0), hi = Math.min(text.length, base + node.nodeValue.length);
+    var skip = fn.nodes[0] === node ? fn.skip : 0;
+    for (var i = Math.max(0, base); i < hi; i++) {
+      var ci = i - base + skip; if (ci < 0 || ci >= node.nodeValue.length) continue;
+      var ch = text[i]; if (/\s/.test(ch)) continue;
+      var rg = document.createRange(); rg.setStart(node, ci); rg.setEnd(node, ci + 1);
+      var b = rg.getBoundingClientRect(); if (!b.width && !b.height) continue;
+      var dx = x < b.left ? b.left - x : x > b.right ? x - b.right : 0, dy = y < b.top ? b.top - y : y > b.bottom ? y - b.bottom : 0;
+      if (dy > 4) continue;
+      if (dx === 0 && dy === 0 && /[A-Za-z0-9]/.test(ch)) return -1;
+      if (/[A-Za-z0-9]/.test(ch) || dx > 9) continue;
+      if (dx < bd) { bd = dx; best = i; }
+    }
+    return best;
+  }
   var down = null;
   document.addEventListener("mousedown", function (e) { down = editOn ? { x: e.clientX, y: e.clientY } : null; }, true);
   document.addEventListener("mouseup", function () { setTimeout(onSelect, 0); });
@@ -142329,10 +142346,11 @@ document.addEventListener('click', function (e) {
     var sl = window.getSelection(); if (sl && !sl.isCollapsed) return;
     var c1 = caretAt(e.clientX, e.clientY); if (!c1) return;
     var r = resolve(c1.node); if (!r) return;
-    var fn = fieldNodes(r), text = fieldText(r), p1 = offsetOf(r, fn, c1.node, c1.off), s, en;
+    var fn = fieldNodes(r), text = fieldText(r), p1 = offsetOf(r, fn, c1.node, c1.off), s, en, pc;
     var c0 = down && (Math.abs(down.x - e.clientX) > 4 || Math.abs(down.y - e.clientY) > 4) ? caretAt(down.x, down.y) : null;
     var r0 = c0 && resolve(c0.node);
     if (r0 && r0.el === r.el) { var p0 = offsetOf(r, fn, c0.node, c0.off); s = Math.min(p0, p1); en = Math.max(p0, p1); }
+    else if ((pc = punctAt(c1.node, fn, r, text, e.clientX, e.clientY)) >= 0) { s = pc; en = pc + 1; }
     else {
       s = p1; en = p1;
       while (s > 0 && !/\s/.test(text[s - 1])) s--; while (en < text.length && !/\s/.test(text[en])) en++;
