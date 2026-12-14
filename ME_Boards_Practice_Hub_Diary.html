@@ -290,6 +290,13 @@
 
 <script>
 const entries = {
+  "2026-12-14": {
+    stamp: "v1.4.21.36",
+    title: "Highlight editor: dashes and spaces",
+    body: [
+      "Highlight editor fix (LAX 2026-12-14, dev-only, no new version): (1) highlighting failed on text with dashes because choices are displayed through `choiceDashify` (every hyphen shown as an en dash), so `choiceIdx` and `markChoice` compared the displayed text with the raw data text and found no match. Both now compare `canon()` text (all hyphen, dash and minus characters folded to one, no-break and other special spaces folded to a normal space; same length, so offsets stay valid). (2) `trimR` now also merges ranges separated only by whitespace, so two words highlighted one after the other become one range and the space between them is highlighted. It still trims leading and trailing spaces (PR 704 rule). Used by painting, saved edits (`applyAll`, `commit`), baked ranges (compared merged on both sides) and the Copy list.",
+    ]
+  },
   "2026-12-13": {
     stamp: "v1.4.21.26 \u2013 v1.4.21.36",
     title: "Admin keyword highlight editor",
