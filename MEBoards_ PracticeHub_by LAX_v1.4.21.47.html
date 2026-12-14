@@ -142492,12 +142492,14 @@ document.addEventListener('click', function (e) {
     if (e <= s) return;
     var was = covered(trimR(text, rangesOf(r)), s, e);
     commit(r, toggleR(rangesOf(r), s, e));
-    if (was) { trimHide(); return; }
+    var wk = fieldKey(r) + ":" + s + ":" + e;
+    if (was) { offOnce[wk] = 1; trimHide(); return; }
+    if (!offOnce[wk]) { trimHide(); return; } /* LAX 2026-12-14: the first select of a word shows no trim; only a re-select after an unselect does */
     var hit = trimR(text, rangesOf(r)).filter(function (x) { return x[0] < e && x[1] > s; })[0];
     if (hit) trimShow(r, hit[0]); else trimHide();
   }
   /* ---- trim buttons (LAX 2026-12-14, mobile): after a word is highlighted, a left button (right arrow) deletes one character from the START of that highlighted range and a right button (left arrow) deletes one character from its END. Trim only; tap the word again to restore. ---- */
-  var trimR_ = null, trimEl = null, trimRaf = 0;
+  var trimR_ = null, trimEl = null, trimRaf = 0, offOnce = {};
   function trimMake() {
     if (trimEl) return;
     var st = document.createElement("style");
@@ -142668,7 +142670,7 @@ document.addEventListener('click', function (e) {
       "body.kw-edit-on .q-text,body.kw-edit-on .tm-term,body.kw-edit-on .choice,body.kw-edit-on .fb-choice{user-select:text;-webkit-user-select:text}";
     document.head.appendChild(st);
     panel = document.createElement("div"); panel.id = "kw-edit-panel"; panel.hidden = true;
-    editBtn = mk("✎", "Highlights", function () { editOn = !editOn; refresh(); });
+    editBtn = mk("✎", "Highlights", function () { editOn = !editOn; if (!editOn) { offOnce = {}; trimHide(); } refresh(); });
     countEl = document.createElement("span"); countEl.className = "kw-n"; countEl.hidden = true;
     copyBtn = mk("⧉", "Copy", function () {
       var t = compile(); if (!t) return;
