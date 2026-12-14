@@ -291,9 +291,10 @@
 <script>
 const entries = {
   "2026-12-14": {
-    stamp: "v1.4.21.36 \u2013 v1.4.21.43",
+    stamp: "v1.4.21.36 \u2013 v1.4.21.44",
     title: "Highlight editor fixes and Pomodoro timer",
     body: [
+      "v1.4.21.44 (LAX 2026-12-14): removed the 0.5 s guard in the FSRS Review Terms card (second click on the right choice used to be ignored within 500 ms of the first answer; LAX uses Undo instead). A single tap fires one click event, so no double-submit. The double-click to copy question and answer feature is unchanged.",
       "v1.4.21.43 (LAX 2026-12-14): Pomodoro alarm uses LAX's uploaded bell (event_bell_02.ogg, 3.7 s, vorbis). Converted to mp3 (48 kbps, 22 KB) and embedded as base64 in the Pomodoro IIFE (`BELL_B64`), decoded once with Web Audio `decodeAudioData` after the first tap (iOS Safari has no reliable ogg). Study end: `startRing()` plays it at full volume and repeats every file length + 0.5 s until Stop alarm, Reset or 10 min; rest end plays it once at volume 0.4. If decoding fails the old synthesized bell is the fallback. Not checked by ear (a Claude session cannot hear audio).",
       "v1.4.21.42 (LAX 2026-12-14): the Pomodoro STUDY countdown is tied to the FSRS study timer idle rule. In the Pomodoro IIFE `gate()` = phase study, running, `view-fsrs` active, not fsrsBlocked and `window.meStudyTimer.studying()` false; `tick()` then holds (`H`, `holdLeft`, `endAt` pushed forward every tick so paused time never counts and the stored timestamp stays right) and releases when the study timer resumes (an answer, right or wrong, or Start studying). Panel shows \"Paused (idle)\" and the pill a pause mark. Rest phase and every screen outside FSRS Review keep counting normally (no answers there). Manual Pause/Resume still works during a hold.",
       "v1.4.21.41 (LAX 2026-12-14): Pomodoro pill `#pomo-pill` moved beside the calculator button (right 62px, bottom 19px, same row, left of `#calc-toggle`) because it blocked content on mobile; `#pomo-panel` now bottom 66px with max-height and scroll so it fits small screens.",
