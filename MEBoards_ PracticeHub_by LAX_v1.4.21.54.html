@@ -1777,6 +1777,7 @@ function layoutAll(t){
     btn.onclick = function () { if (visible()) hide(); else show(); };
     window.addEventListener('resize', function () { if (visible()) { sendCfg(); snap(); layout(); } });
     if (document.body) document.body.appendChild(btn); else document.addEventListener('DOMContentLoaded', function () { document.body.appendChild(btn); });
+    window.__calcApi = { show: show, send: send, visible: visible, get: function () { return ready && frame && frame.contentWindow ? post({ calcGet: 1 }) : 0; } };
     document.addEventListener('dblclick', function (e) {
       const box = e.target.closest && e.target.closest('.calc-lcd[data-expr]');
       if (!box) return;
@@ -1882,7 +1883,7 @@ function layoutAll(t){
     }
     /* ---------- highlights ---------- */
     const style = document.createElement('style');
-    style.textContent = '.adm-hl{background:#ffeb3b;color:#000;border-radius:2px;padding:0 1px}.adm-hl-btn{position:fixed;z-index:2147483000;background:#ffeb3b;color:#000;border:1px solid #b59f00;border-radius:6px;padding:4px 10px;font:700 13px sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.3);cursor:pointer}.calc-side,.calc-rail-item{position:relative}.calc-edit-btn{position:absolute;top:2px;right:2px;z-index:3;border:1px solid #888;background:#fff;border-radius:4px;font-size:12px;line-height:1;padding:2px 5px;cursor:pointer;opacity:.75}.calc-edit-btn:hover{opacity:1}.h4-dlg{position:fixed;inset:0;z-index:2147483100;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center}.h4-dlg>div{background:#fff;color:#111;border-radius:10px;padding:14px;width:min(520px,94vw);max-height:92vh;overflow:auto;font:14px sans-serif}.h4-dlg textarea,.h4-dlg input{width:100%;box-sizing:border-box;font:13px monospace;margin:4px 0 8px;padding:6px}.h4-dlg button{margin-right:6px;padding:6px 12px;border-radius:6px;border:1px solid #888;cursor:pointer}';
+    style.textContent = '.adm-hl{background:#ffeb3b;color:#000;border-radius:2px;padding:0 1px}.adm-hl-btn{position:fixed;z-index:2147483000;background:#ffeb3b;color:#000;border:1px solid #b59f00;border-radius:6px;padding:4px 10px;font:700 13px sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.3);cursor:pointer}.calc-side,.calc-rail-item{position:relative}.calc-edit-btn{position:absolute;top:2px;right:2px;z-index:3;border:1px solid #888;background:#fff;border-radius:4px;font-size:12px;line-height:1;padding:2px 5px;cursor:pointer;opacity:.75}.calc-edit-btn:hover{opacity:1}.h4-bar{position:fixed;top:8px;left:50%;transform:translateX(-50%);z-index:2147483100;background:#fff8c4;color:#111;border:1px solid #b59f00;border-radius:8px;padding:8px 12px;box-shadow:0 2px 10px rgba(0,0,0,.35);font:13px sans-serif;max-width:94vw}.h4-bar button{margin:2px 0 2px 6px;padding:4px 10px;border-radius:6px;border:1px solid #888;cursor:pointer;background:#fff}';
     document.head.appendChild(style);
     function regionNodes(reg) {
       const w = document.createTreeWalker(reg, NodeFilter.SHOW_TEXT, { acceptNode(n) { return n.parentElement && n.parentElement.closest('mjx-container,.calc-side,.calc-lcd,.calc-edit-btn,button,script,style') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT; } });
@@ -1943,21 +1944,30 @@ function layoutAll(t){
       });
       if (window.calcDockUpdate) window.calcDockUpdate();
     }
+    /* the display is edited on the real calculator window: its keys build the equation, Save reads the typed equation and the answer back */
+    let editing = null, bar = null;
+    function closeBar() { editing = null; if (bar) { bar.remove(); bar = null; } }
+    function note(t) { if (bar) bar.querySelector('.h4-note').textContent = t; }
     function openDlg(lcd) {
-      const k = lcdKey(lcd); if (!k) return;
-      const o = JSON.parse(lcd.dataset.h4o || '[]'), curE = lcd.getAttribute('data-expr'), curA = lcd.getAttribute('data-ans') || '';
-      const ov = document.createElement('div'); ov.className = 'h4-dlg';
-      ov.innerHTML = '<div><b>Edit calculator display</b> (saved for the calculator only)<br><small>Markup: \\frac{a}{b}  \\sqrt{a}  ^{a}  \\neg  \\ans. Everything else is typed as is.</small><label>Typed equation<textarea rows="3"></textarea></label><label>Answer<input type="text"></label><div class="h4-prev"></div><p><button type="button" data-a="save"><b>Save</b></button><button type="button" data-a="reset">Reset to original</button><button type="button" data-a="cancel">Cancel</button></p></div>';
-      const ta = ov.querySelector('textarea'), inp = ov.querySelector('input'), prev = ov.querySelector('.h4-prev'); ta.value = curE; inp.value = curA;
-      function draw() { prev.innerHTML = ''; const b = document.createElement('div'); b.className = 'calc-lcd'; b.setAttribute('data-expr', ta.value); b.setAttribute('data-ans', inp.value); prev.appendChild(b); try { calcLcd(prev); } catch (e) {} }
-      ta.addEventListener('input', draw); inp.addEventListener('input', draw);
-      ov.addEventListener('click', e => {
-        const a = e.target.dataset && e.target.dataset.a; if (e.target === ov || a === 'cancel') { ov.remove(); return; }
-        if (a === 'save') { if (ta.value === o[0] && inp.value === o[1]) put(k, { d: 1 }); else put(k, { expr: ta.value, ans: inp.value }); ov.remove(); sched(); }
-        if (a === 'reset') { put(k, { d: 1 }); ov.remove(); sched(); }
+      const k = lcdKey(lcd), api = window.__calcApi; if (!k || !api) return;
+      closeBar(); editing = { k, orig: JSON.parse(lcd.dataset.h4o || '[]') };
+      api.show(lcd.getAttribute('data-expr'));
+      bar = document.createElement('div'); bar.className = 'h4-bar';
+      bar.innerHTML = '<b>Editing a calculator display</b> <span class="h4-note">Use the calculator keys, then press = (or Shift + Solve) so the answer shows.</span> <button type="button" data-a="save"><b>Save</b></button><button type="button" data-a="reset">Reset to original</button><button type="button" data-a="cancel">Cancel</button>';
+      bar.addEventListener('click', e => {
+        const a = e.target.dataset && e.target.dataset.a; if (!a) return;
+        if (a === 'cancel') closeBar();
+        else if (a === 'reset') { put(editing.k, { d: 1 }); closeBar(); sched(); }
+        else if (a === 'save') { if (!api.get()) note('The calculator is still loading, try again.'); }
       });
-      document.body.appendChild(ov); draw(); ta.focus();
+      document.body.appendChild(bar);
     }
+    window.addEventListener('message', e => {
+      const g = e.data && e.data.calcGot; if (!g || !editing) return;
+      if (!g.ans) { note('No answer yet: press = (or Shift + Solve) on the calculator, then Save.'); return; }
+      if (g.expr === editing.orig[0] && g.ans === editing.orig[1]) put(editing.k, { d: 1 }); else put(editing.k, { expr: g.expr, ans: g.ans });
+      closeBar(); sched();
+    });
     document.addEventListener('click', e => {
       const b = e.target.closest && e.target.closest('.calc-edit-btn'); if (!b) return;
       e.preventDefault(); e.stopPropagation();
@@ -142216,6 +142226,11 @@ addEventListener('message',e=>{
   const d=e.data;if(!d)return;
   if(d.calcSkin!==undefined)document.getElementById('pic').classList.toggle('alt',!!d.calcSkin);
   if(d.calcCfg&&d.calcCfg.kw){KW=d.calcCfg.kw;document.documentElement.style.setProperty('--kw',KW+'px');render();reportSize(d.id)}
+  /* the app can read the typed equation and the answer back (admin display editor) */
+  if(d.calcGet){
+    let o='';for(const c of expr){switch(c){case FS:o+='\\frac{';break;case FM:o+='}{';break;case FE:o+='}';break;case XS:o+='^{';break;case XE:o+='}';break;case RS:o+='\\sqrt{';break;case RE:o+='}';break;case NS:o+='\\root{';break;case NM:o+='}{';break;case NE:o+='}';break;case ANS:o+='\\ans ';break;case '\ue003':o+='\\neg ';break;default:o+=FNAME[c]?'\\'+FNAME[c]+' ':c}}
+    parent.postMessage({calcGot:{expr:o.replace(/ $/,''),ans:typeof result==='string'?result:''},id:d.id},'*');
+  }
   /* the app can load a new equation into this open calculator */
   if(typeof d.calcLoad==='string'){
     stoTag=null;stoMode=false;mod=null;chips();err('');sel=null;resLines=null;
