@@ -894,3 +894,4 @@ Changelog view.
 **FSRS Solving cards highlights (admin, dev-only, LAX 2026-12-16):** a Solving card has `data-h4key` (`quiz-refresher-set-<sub>-<set>-question-<idx>`), so the admin highlight editor works on its question and solution with the same keys as the set page. No changelog entry, no version bump.
 **FSRS Solving cards math (v1.4.21.55, LAX 2026-12-16):** `fsrsShow0` typesets each new Solving card (question + choices) with MathJax; the solution is typeset in `showSol`.
 **FSRS Solving cards highlight timing (v1.4.21.56, LAX 2026-12-16):** question highlights (`mark.adm-hl`) are transparent until the card has `.fsrs-answered` (set in `reveal`).
+**FSRS Solving cards choice highlights (admin, dev-only, LAX 2026-12-16):** choices carry `data-orig` + `.choice-lbl`; key `H|<h4key>|c<orig>`. `.fsrs-answered` must be added in BOTH `reveal` and the choice click path, or marks stay hidden. No version bump.
