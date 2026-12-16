@@ -1689,7 +1689,7 @@ function layoutAll(t){
     function post(m) { m.id = ++seq; frame.contentWindow.postMessage(m, '*'); return m.id; }
     function sendCfg() { return ready && frame.contentWindow ? post({ calcCfg: { kw: kw() } }) : 0; }
     function send(expr) {
-      if (ready && frame.contentWindow) return post({ calcLoad: expr });
+      if (ready && frame.contentWindow) return post({ calcLoad: expr, edit: !!window.__calcEditing });
       pending = expr; return 0;
     }
     /* show the window only once the iframe has answered with its real size, so nothing is ever seen moving */
@@ -1777,7 +1777,7 @@ function layoutAll(t){
     btn.onclick = function () { if (visible()) hide(); else show(); };
     window.addEventListener('resize', function () { if (visible()) { sendCfg(); snap(); layout(); } });
     if (document.body) document.body.appendChild(btn); else document.addEventListener('DOMContentLoaded', function () { document.body.appendChild(btn); });
-    window.__calcApi = { show: show, send: send, visible: visible, get: function () { return ready && frame && frame.contentWindow ? post({ calcGet: 1 }) : 0; } };
+    window.__calcApi = { show: show, send: send, visible: visible, off: function () { window.__calcEditing = false; return ready && frame && frame.contentWindow ? post({ calcEditOff: 1 }) : 0; }, get: function () { return ready && frame && frame.contentWindow ? post({ calcGet: 1 }) : 0; } };
     document.addEventListener('dblclick', function (e) {
       const box = e.target.closest && e.target.closest('.calc-lcd[data-expr]');
       if (!box) return;
@@ -1946,12 +1946,12 @@ function layoutAll(t){
     }
     /* the display is edited on the real calculator window: its keys build the equation, Save reads the typed equation and the answer back */
     let editing = null, bar = null;
-    function closeBar() { editing = null; if (bar) { bar.remove(); bar = null; } }
+    function closeBar() { if (editing && window.__calcApi) window.__calcApi.off(); editing = null; if (bar) { bar.remove(); bar = null; } }
     function note(t) { if (bar) bar.querySelector('.h4-note').textContent = t; }
     function openDlg(lcd) {
       const k = lcdKey(lcd), api = window.__calcApi; if (!k || !api) return;
       closeBar(); editing = { k, orig: JSON.parse(lcd.dataset.h4o || '[]') };
-      api.show(lcd.getAttribute('data-expr'));
+      window.__calcEditing = true; api.show(lcd.getAttribute('data-expr'));
       bar = document.createElement('div'); bar.className = 'h4-bar';
       bar.innerHTML = '<b>Editing a calculator display</b> <span class="h4-note">Use the calculator keys, then press = (or Shift + Solve) so the answer shows.</span> <button type="button" data-a="save"><b>Save</b></button><button type="button" data-a="reset">Reset to original</button><button type="button" data-a="cancel">Cancel</button>';
       bar.addEventListener('click', e => {
@@ -141966,7 +141966,7 @@ function addExp(chars){
   cur+=chars.length?chars.length+2:1;
 }
 /* after = or Shift Solve the next key first saves the equation (already in history, Up recalls it), clears like AC, then either types its output (AFTER_KEY) or types Ans and then its output (AFTER_ANS); Ans itself only types Ans */
-let afterResult=false,calcQ=null;
+let afterResult=false,calcQ=null,editMode=false; /* editMode: the app (admin display editor) loaded an equation to edit, so after = / Solve the next key edits it instead of starting a new line */
 /* keys that are drawn but have no calculation yet: say so by name instead of a generic error */
 function noFuncMsg(){
   const NF={'i':'i',':':'The colon','M':'M',',':'The comma','?':'The question mark'};
@@ -142000,7 +142000,7 @@ function press(k){
     if(!MENUS[id]){err('Apps has no menu in this mode yet.');render();return}
     sel=null;menu={id,page:0};render();return;
   }
-  const wasDone=afterResult;afterResult=false;
+  const wasDone=afterResult&&!editMode;afterResult=false;
   if(calcQ){sel=null;if(calcKey(k))return}
   else if(k==='CALC'){
     const letters=[...new Set(expr.filter(c=>VARS.includes(c)))];
@@ -142227,13 +142227,14 @@ addEventListener('message',e=>{
   if(d.calcSkin!==undefined)document.getElementById('pic').classList.toggle('alt',!!d.calcSkin);
   if(d.calcCfg&&d.calcCfg.kw){KW=d.calcCfg.kw;document.documentElement.style.setProperty('--kw',KW+'px');render();reportSize(d.id)}
   /* the app can read the typed equation and the answer back (admin display editor) */
+  if(d.calcEditOff)editMode=false;
   if(d.calcGet){
     let o='';for(const c of expr){switch(c){case FS:o+='\\frac{';break;case FM:o+='}{';break;case FE:o+='}';break;case XS:o+='^{';break;case XE:o+='}';break;case RS:o+='\\sqrt{';break;case RE:o+='}';break;case NS:o+='\\root{';break;case NM:o+='}{';break;case NE:o+='}';break;case ANS:o+='\\ans ';break;case '\ue003':o+='\\neg ';break;default:o+=FNAME[c]?'\\'+FNAME[c]+' ':c}}
     parent.postMessage({calcGot:{expr:o.replace(/ $/,''),ans:(resLines&&resLines.length&&resLines[0].l==='X='?'X='+resLines[0].v:(typeof result==='string'?result:''))},id:d.id},'*');
   }
   /* the app can load a new equation into this open calculator */
   if(typeof d.calcLoad==='string'){
-    stoTag=null;stoMode=false;mod=null;chips();err('');sel=null;resLines=null;
+    stoTag=null;stoMode=false;mod=null;chips();err('');sel=null;resLines=null;editMode=!!d.edit;
     expr=parseMarkup(d.calcLoad);cur=expr.length;result='';render();if(expr.length)press(expr.includes('=')?'SOLVE':'=');reportSize(d.id);
   }
 });
