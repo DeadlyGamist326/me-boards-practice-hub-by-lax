@@ -290,6 +290,13 @@
 
 <script>
 const entries = {
+  "2026-12-16": {
+    stamp: "v1.4.21.48",
+    title: "Terms Sets: Shuffle also mixes the answer choices",
+    body: [
+      "Terms Sets (Refresher Terms, `shuffleQuiz` buttons) only: the Shuffle button now also reorders the choices of each term through new `shuffleChoices` (reuses `idtChoiceOrder` / `idtShow` from Terms Practice, so letter references like Both B and C are remapped and All/None of the above reads of these). Choice elements keep their ids and original index, so the key, saved answers and right/wrong colors stay correct; only position and printed letter change. Press 3 restores normal order. Questions with hints are skipped. FSRS Review is untouched (LAX: Terms Sets, not FSRS).",
+    ],
+  },
   "2026-12-14": {
     stamp: "v1.4.21.36 \u2013 v1.4.21.47",
     title: "Highlight editor fixes and Pomodoro timer",
