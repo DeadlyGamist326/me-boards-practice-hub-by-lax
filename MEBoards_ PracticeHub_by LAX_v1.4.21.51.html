@@ -3861,6 +3861,7 @@ function layoutAll(t){
   .fsrs-rbtn.sug { border-color: var(--accent); }
   .fsrs-r1 b { color: #c0392b; } .fsrs-r2 b { color: #d68910; } .fsrs-r3 b { color: #1e8449; } .fsrs-r4 b { color: #2471a3; }
   .fsrs-sol { overflow: hidden; }
+  .tmb-card.fsrs-setlook { border-top: 0; padding: 4px 0 14px; } .fsrs-setlook .tm-meta { margin-bottom: 6px; } .fsrs-setlook .fsrs-sol .hint-panel { margin-top: 0; margin-bottom: 12px; } .fsrs-setlook .choices { margin-bottom: 8px; }
   .fsrs-pics { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; } .fsrs-pics img { max-width: 100%; max-height: 220px; border: 1px solid var(--line); border-radius: 6px; }
   .fsrs-undo-row { margin: 6px 0; }
   #fsrs-lock { margin: 10px 0; padding: 14px; border: 2px solid #c0392b; border-radius: 10px; background: rgba(192,57,43,.08); text-align: center; position: sticky; top: 70px; z-index: 30; }
@@ -62813,25 +62814,27 @@ function fsrsShow0() {
 // RULING (LAX, 2026-12-13, final): Again/new/wrong-in-session terms need 5/5 (Again default), then Hard = 1 day; a saved Hard/Good/Easy term due again needs 1/1, then Hard (plain FSRS interval) is pre-selected; Good is never the default. See CLAUDE.md "FSRS RATING RULING".
 function fsrsCard(cur) {
   const it = cur.it, m = fsrsLoad(), card = m[it.key] || null, today = fsrsDay(), practice = cur.kind === "again";
-  const wrap = document.createElement("div"); wrap.className = "tmb-card";
+  const solv = it.kind === "s"; // Solving cards use the classes of the Refresher set itself (.question, .q-text, .choices/.choice, .hint-panel)
+  const wrap = document.createElement("div"); wrap.className = "tmb-card" + (solv ? " question fsrs-setlook" : "");
   const meta = document.createElement("div"); meta.className = "tm-meta";
   // A review card that comes back due needs one right answer (like Anki); a new term, or a review card answered wrong in this session, needs 5.
   const need = () => card && !(fsrsStats.lap || {})[it.key] ? 1 : 5;
   const metaTxt = () => fsrsLabel(it) + " · " + it.topic + " · Right " + Math.min(fsrsStats.cnt[it.key] || 0, need()) + "/" + need() + " · " + (practice ? "Repeat" : card ? "Review, about " + Math.round(FSRS.recall(card, today) * 100) + "% remembered" : (it.kind === "s" ? "New problem" : "New term"));
   meta.textContent = metaTxt();
-  const term = document.createElement("div"); term.className = "tm-term"; const solv = it.kind === "s", hl = (t, k) => { if (!solv) tmbHighlight(term, t, k); };
+  const term = document.createElement("div"); term.className = solv ? "q-text" : "tm-term"; const hl = (t, k) => { if (!solv) tmbHighlight(term, t, k); };
   if (solv) appendQuestionContent(term, it.q); else { term._it = it; tmbHighlight(term, it.q, kwHlOn ? it.kw : null); }
   wrap.append(meta, term);
   if (Array.isArray(it.imgs) && it.imgs.length) { const row = document.createElement("div"); row.className = "fsrs-pics"; it.imgs.forEach(p => { const im = document.createElement("img"); im.src = p.src; im.alt = p.alt || ""; im.loading = "lazy"; row.appendChild(im); }); wrap.appendChild(row); }
-  const box = document.createElement("div"); box.className = "tm-choices"; wrap.appendChild(box);
+  const box = document.createElement("div"); box.className = solv ? "choices" : "tm-choices"; wrap.appendChild(box);
+  const cells = [], OKC = solv ? "right" : "ok", BADC = solv ? "wrong" : "bad", cellAt = p => cells[p];
   const order = idtChoiceOrder(it.choices);
   // Rating bar (not for repeats): on the card from the start, Again pre-selected; a right answer moves the pre-selection to Hard, a wrong one keeps Again.
   const bar = document.createElement("div"); bar.className = "fsrs-rate", rbtns = [];
   // Solving cards show the full solution (Hint 4) as soon as the card is answered.
   const showSol = () => {
     if (!solv || wrap.querySelector(".fsrs-sol")) return;
-    const sl = document.createElement("div"); sl.className = "idt-reveal fsrs-sol"; sl.style.height = "0px"; sl.style.opacity = "0";
-    sl.innerHTML = '<div class="idt-reveal-title">Full solution:</div>' + it.sol; wrap.insertBefore(sl, box); // between the question and the choices
+    const sl = document.createElement("div"); sl.className = "fsrs-sol"; sl.style.height = "0px"; sl.style.opacity = "0";
+    const pn = document.createElement("div"); pn.className = "hint-panel hint-solution open"; pn.innerHTML = it.sol; sl.appendChild(pn); wrap.insertBefore(sl, box); // between the question and the choices
     const go = () => {
       const h = sl.scrollHeight; sl.style.transition = "height .35s ease, opacity .35s ease"; sl.style.height = h + "px"; sl.style.opacity = "1";
       const t0 = Date.now(), tick = () => { if (window.calcDockUpdate) window.calcDockUpdate(); if (Date.now() - t0 < 500) requestAnimationFrame(tick); }; tick();
@@ -62839,7 +62842,7 @@ function fsrsCard(cur) {
     };
     if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([sl]).then(go, go); else go();
   };
-  const reveal = () => { if (wrap.dataset.done) return false; wrap.dataset.done = "1"; hl(it.q, it.kw); box.children[order.indexOf(it.a)].classList.add("ok"); return true; };
+  const reveal = () => { if (wrap.dataset.done) return false; wrap.dataset.done = "1"; hl(it.q, it.kw); cellAt(order.indexOf(it.a)).classList.add(OKC); return true; };
   const setSug = g => { rbtns.forEach((x, i) => x.classList.toggle("sug", i + 1 === g)); if (rbtns[1] && (!card || (fsrsStats.lap || {})[it.key] || (need() === 5 && (fsrsStats.cnt[it.key] || 0) >= 5))) rbtns[1].querySelector("span").textContent = "1 day"; };
   {
     const o = FSRS.outcomes(card, today), names = ["", "Again", "Hard", "Good", "Easy"];
@@ -62852,8 +62855,10 @@ function fsrsCard(cur) {
     wrap.appendChild(bar);
   }
   order.forEach((orig, pos) => {
-    const b = document.createElement("button"); b.type = "button"; b.className = "fb-choice";
-    b.appendChild(document.createTextNode("ABCDEFGH"[pos] + ". ")); appendChoiceContent(b, idtShow(it.choices, order, orig));
+    const b = document.createElement(solv ? "div" : "button"); if (!solv) b.type = "button"; b.className = solv ? "choice" : "fb-choice";
+    if (solv) { const ci = document.createElement("span"); ci.className = "choice-inner"; ci.appendChild(document.createTextNode("ABCDEFGH"[pos] + ". ")); appendChoiceContent(ci, idtShow(it.choices, order, orig)); b.appendChild(ci); }
+    else { b.appendChild(document.createTextNode("ABCDEFGH"[pos] + ". ")); appendChoiceContent(b, idtShow(it.choices, order, orig)); }
+    cells[pos] = b;
     b.onclick = () => {
       if (fsrsRated) return;
       const right = orig === it.a;
@@ -62863,14 +62868,15 @@ function fsrsCard(cur) {
         if (!right) { fsrsStats.lap = fsrsStats.lap || {}; fsrsStats.lap[it.key] = 1; }
         if (!right && (fsrsStats.cnt[it.key] || 0) === 4) { fsrsStats.cnt[it.key] = 3; meta.textContent = metaTxt(); } if (right) fsrsStats.cnt[it.key] = (fsrsStats.cnt[it.key] || 0) + 1; meta.textContent = metaTxt();
         hl(it.q, it.kw); if (solv) setTimeout(showSol, FSRS_SOL_DELAY);
-        b.classList.add(right ? "ok" : "bad"); if (!right) box.children[order.indexOf(it.a)].classList.add("ok");
+        b.classList.add(right ? OKC : BADC); if (!right) cellAt(order.indexOf(it.a)).classList.add(OKC);
         setSug(right && need() === 1 ? 2 : right && (fsrsStats.cnt[it.key] || 0) >= 5 ? 2 : 1);
       }
       // second click on the right choice (after a right OR a wrong first pick) acts like the pre-selected rating button
       if (right && !first) { const sb = bar.querySelector(".fsrs-rbtn.sug"); if (sb) sb.click(); }
     };
-    box.appendChild(b);
   });
+  // same order as the Refresher set: A and C in the first row, B and D in the second (column-major) when there are 4 choices
+  (solv && cells.length === 4 ? [0, 2, 1, 3] : cells.map((_, k) => k)).forEach(k => box.appendChild(cells[k]));
   return wrap;
 }
 // A term returns (after 5 other cards or 2 minutes) until it has 5 right answers in the session, then Hard is pre-selected and saved.

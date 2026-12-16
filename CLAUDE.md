@@ -888,3 +888,4 @@ Changelog view.
 
 **FSRS Solving mode (v1.4.21.50, LAX 2026-12-16):** the Refresher problem sets (Math, PPE, MD) are FSRS cards too (`FSRS_SOLVE`, `kind:"s"`, scope `sall/smath/sppe/smd`; plain scopes stay Terms). Same Right n/5 / Hard flow; the full solution shows after answering.
 **FSRS Solving cards layout (v1.4.21.51, LAX 2026-12-16):** solution slides in between question and choices after `FSRS_SOL_DELAY`, calc displays on the right rail (`RAILS` view-fsrs), one click on a display = pre-selected rating button.
+**FSRS Solving cards look (v1.4.21.51, LAX 2026-12-16):** they reuse the Refresher set classes (`.question`, `.q-text`, `.choices/.choice`, `.hint-panel.hint-solution`), no custom blue box.
