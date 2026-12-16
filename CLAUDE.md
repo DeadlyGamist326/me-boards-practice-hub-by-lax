@@ -6,7 +6,7 @@ a Mechanical Engineering board exam reviewer. It has grown very large
 session doesn't have to rediscover these conventions from scratch — read
 this fully before making any edits.
 
-**Current filename**: `MEBoards_ PracticeHub_by LAX_v1.4.21.53.html` (note the
+**Current filename**: `MEBoards_ PracticeHub_by LAX_v1.4.21.54.html` (note the
 space after the underscore — it's part of the real filename). The filename
 is renamed to match the version number on every version bump (see the
 in-app Changelog view and the version comment near the top of the file for
@@ -890,3 +890,4 @@ Changelog view.
 **FSRS Solving cards layout (v1.4.21.51, LAX 2026-12-16):** solution slides in between question and choices after `FSRS_SOL_DELAY`, calc displays on the right rail (`RAILS` view-fsrs), one click on a display = pre-selected rating button.
 **FSRS Solving cards look (v1.4.21.51, LAX 2026-12-16):** they reuse the Refresher set classes (`.question`, `.q-text`, `.choices/.choice`, `.hint-panel.hint-solution`), no custom blue box.
 **FSRS Solving cards snap (v1.4.21.53, LAX 2026-12-16):** `fsrsSnapCard` scrolls each new Solving card to just under the sticky header.
+**FSRS Solving cards Undo visible (v1.4.21.54, LAX 2026-12-16):** `fsrsSnapCard` aligns the Undo row, not the card, under the header.

@@ -291,9 +291,10 @@
 <script>
 const entries = {
   "2026-12-16": {
-    stamp: "v1.4.21.48 \u2013 v1.4.21.53",
+    stamp: "v1.4.21.48 \u2013 v1.4.21.54",
     title: "Terms Sets: Shuffle also mixes the answer choices; highlight fix; FSRS Solving mode",
     body: [
+      "v1.4.21.54: LAX asked for Undo on the Solving cards and clarified it only needs a small shift. The existing `#fsrs-undo` (same button, same 1 s hold, same device history) is already on the page; `fsrsSnapCard` now aligns the `.fsrs-undo-row` (not the card) under the sticky header, so Undo shows right above the question.",
       "v1.4.21.53: FSRS Solving cards snap: after each card is built `fsrsSnapCard` smooth-scrolls so the card top sits just under the sticky header/topbar (same spot for every new card, matching LAX's screenshot); `#fsrs-stage` gets min-height 95vh for Solving cards so the page can scroll that far even with no solution open. Skipped on a session-sync rebuild.",
       "v1.4.21.52: FSRS Solving cards now reuse the Refresher set classes instead of the Terms card styling (LAX: no custom blue background): card = `.question`, text = `.q-text`, choices = `.choices > .choice > .choice-inner` in the set order A,C / B,D with `.right` / `.wrong`, solution = `.hint-panel.hint-solution.open` inside the animated `.fsrs-sol` wrapper (no extra title). Terms cards unchanged. Behaviour (delay, slide, rail, click-to-rate) unchanged.",
       "v1.4.21.51: FSRS Solving cards, LAX follow-up. The solution is inserted between `.tm-term` and `.tm-choices` (`showSol`, height/opacity transition) after `FSRS_SOL_DELAY` = 350 ms (LAX asked 15 ms, too short to see the red/green; one constant to change). `fsrsShow` collapses the old solution first (250 ms, stage pointer-events off, `fsrsShowTok` guards races) then runs `fsrsShow0`. Calculator displays reuse the Hint 4 rail: RAILS entry `view-fsrs` / `fsrs-stage` / `.tmb-card`; `calcDockUpdate` is called every frame during the slide. A single click on a display (inline or rail copy) presses the pre-selected rating button after 260 ms unless a dblclick follows (dblclick still copies to the calculator).",
