@@ -6,7 +6,7 @@ a Mechanical Engineering board exam reviewer. It has grown very large
 session doesn't have to rediscover these conventions from scratch — read
 this fully before making any edits.
 
-**Current filename**: `MEBoards_ PracticeHub_by LAX_v1.4.21.55.html` (note the
+**Current filename**: `MEBoards_ PracticeHub_by LAX_v1.4.21.56.html` (note the
 space after the underscore — it's part of the real filename). The filename
 is renamed to match the version number on every version bump (see the
 in-app Changelog view and the version comment near the top of the file for
@@ -893,3 +893,4 @@ Changelog view.
 **FSRS Solving cards Undo visible (v1.4.21.54, LAX 2026-12-16):** `fsrsSnapCard` aligns the Undo row, not the card, under the header.
 **FSRS Solving cards highlights (admin, dev-only, LAX 2026-12-16):** a Solving card has `data-h4key` (`quiz-refresher-set-<sub>-<set>-question-<idx>`), so the admin highlight editor works on its question and solution with the same keys as the set page. No changelog entry, no version bump.
 **FSRS Solving cards math (v1.4.21.55, LAX 2026-12-16):** `fsrsShow0` typesets each new Solving card (question + choices) with MathJax; the solution is typeset in `showSol`.
+**FSRS Solving cards highlight timing (v1.4.21.56, LAX 2026-12-16):** question highlights (`mark.adm-hl`) are transparent until the card has `.fsrs-answered` (set in `reveal`).
