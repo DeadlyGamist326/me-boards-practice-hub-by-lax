@@ -1822,7 +1822,9 @@ function layoutAll(t){
         sps.forEach(q => q.querySelectorAll('.calc-pair').forEach(p => {
           p.classList.add('fl'); live.add(p);
           let it = items.get(p);
-          if (!it) { const box = copyOf(p); if (!box) return; it = {box}; items.set(p, it); rail.appendChild(box); }
+          const sg = Array.from(p.querySelectorAll('.calc-lcd')).map(l => l.getAttribute('data-expr') + '|' + l.getAttribute('data-ans')).join('#');
+          if (it && it.sig !== sg) { it.box.remove(); items.delete(p); it = null; }
+          if (!it) { const box = copyOf(p); if (!box) return; box._src = p; it = {box, sig: sg}; items.set(p, it); rail.appendChild(box); }
           if (left === null || !p.offsetParent) { it.box.style.display = 'none'; return; }
           const r = p.getBoundingClientRect();
           it.box.style.display = 'block'; it.box.style.left = left + 'px';
@@ -1844,6 +1846,173 @@ function layoutAll(t){
     document.addEventListener('click', function () { setTimeout(q, 60); setTimeout(q, 600); });
     if (document.body) start(); else document.addEventListener('DOMContentLoaded', start);
     window.calcDockUpdate = q;
+  })();
+  /* Admin-only Hint 4 / question tools (LAX 2026-12-16): (1) yellow highlight of the question text and of the Full solution (Hint 4) text, (2) a pencil on every calculator display of a problem to edit its typed equation and answer; the change is saved for the calculator display only (the solution text is not touched). Both are kept on this device (hlH4V1) and shared across the admin devices through the account document key "~h4". Keys: unit id (or view + index) + region, and + display index. */
+  (function () {
+    const KEY = 'hlH4V1', UNIT = '.question, .sample-problem';
+    let D = {}; try { D = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (e) { D = {}; }
+    const isAdm = () => !!(window.__meAdm && window.__meAdm());
+    let syncing = false, syncT = 0;
+    function saveLocal() { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) {} }
+    function put(k, v) { v.ts = Date.now(); D[k] = v; saveLocal(); clearTimeout(syncT); syncT = setTimeout(syncNow, 1500); }
+    function syncNow() {
+      if (syncing || !isAdm()) return Promise.resolve();
+      const c = window.__meFsrsCloud && window.__meFsrsCloud(); if (!c) return Promise.resolve();
+      syncing = true; const fs = c.fb.fs, ref = fs.doc(c.fb.db, 'users', c.uid, 'fsrs', 'cards');
+      return fs.getDoc(ref).then(snap => {
+        const r = (snap.exists() && snap.data().c) || {}, rv = r['~h4']; let rem = {}, changed = false, need = false;
+        try { if (Array.isArray(rv) && rv[1]) rem = JSON.parse(rv[1]) || {}; } catch (e) { rem = {}; }
+        const keys = {}; Object.keys(D).concat(Object.keys(rem)).forEach(k => keys[k] = 1);
+        Object.keys(keys).forEach(k => {
+          const a = D[k], b = rem[k], at = a ? +a.ts || 0 : -1, bt = b ? +b.ts || 0 : -1;
+          if (bt > at) { D[k] = b; changed = true; } else if (at > bt) need = true;
+        });
+        saveLocal(); if (changed) sched();
+        if (need) return fs.setDoc(ref, { c: { '~h4': [Date.now(), JSON.stringify(D)] }, u: fs.serverTimestamp() }, { merge: true });
+      }).catch(() => {}).then(() => { syncing = false; });
+    }
+    (function () { let n = 0; const t = setInterval(() => { n++; if (isAdm() && window.__meFsrsCloud && window.__meFsrsCloud()) { clearInterval(t); syncNow(); } else if (n > 100) clearInterval(t); }, 3000); })();
+    setInterval(() => { if (document.visibilityState !== 'hidden') syncNow(); }, 60000);
+    function unitKey(unit) {
+      if (unit.id) return unit.id;
+      const v = unit.closest('.view'); if (!v) return null;
+      return v.id + '#' + Array.from(v.querySelectorAll(UNIT)).indexOf(unit);
+    }
+    /* ---------- highlights ---------- */
+    const style = document.createElement('style');
+    style.textContent = '.adm-hl{background:#ffeb3b;color:#000;border-radius:2px;padding:0 1px}.adm-hl-btn{position:fixed;z-index:2147483000;background:#ffeb3b;color:#000;border:1px solid #b59f00;border-radius:6px;padding:4px 10px;font:700 13px sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.3);cursor:pointer}.calc-side,.calc-rail-item{position:relative}.calc-edit-btn{position:absolute;top:2px;right:2px;z-index:3;border:1px solid #888;background:#fff;border-radius:4px;font-size:12px;line-height:1;padding:2px 5px;cursor:pointer;opacity:.75}.calc-edit-btn:hover{opacity:1}.h4-dlg{position:fixed;inset:0;z-index:2147483100;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center}.h4-dlg>div{background:#fff;color:#111;border-radius:10px;padding:14px;width:min(520px,94vw);max-height:92vh;overflow:auto;font:14px sans-serif}.h4-dlg textarea,.h4-dlg input{width:100%;box-sizing:border-box;font:13px monospace;margin:4px 0 8px;padding:6px}.h4-dlg button{margin-right:6px;padding:6px 12px;border-radius:6px;border:1px solid #888;cursor:pointer}';
+    document.head.appendChild(style);
+    function regionNodes(reg) {
+      const w = document.createTreeWalker(reg, NodeFilter.SHOW_TEXT, { acceptNode(n) { return n.parentElement && n.parentElement.closest('mjx-container,.calc-side,.calc-lcd,.calc-edit-btn,button,script,style') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT; } });
+      const out = []; let n, pos = 0;
+      while ((n = w.nextNode())) { out.push({ n, s: pos, l: n.nodeValue.length }); pos += n.nodeValue.length; }
+      return { list: out, total: pos, text: out.map(x => x.n.nodeValue).join('') };
+    }
+    function regionsOf(root) {
+      const out = [];
+      root.querySelectorAll(UNIT).forEach(u => {
+        const k = unitKey(u); if (!k) return;
+        const q = u.querySelector('.q-text, .sp-title');
+        if (q && !q.closest('[id^="quiz-refresher-terms-"], #quiz-f2f-mastery-3, #view-fsrs')) out.push({ el: q, key: 'H|' + k + '|q' });
+        u.querySelectorAll('.hint-solution').forEach((s, i) => out.push({ el: s, key: 'H|' + k + '|s' + i }));
+      });
+      return out;
+    }
+    function trim(text, rs) {
+      const t = rs.map(x => { let s = x[0], e = x[1]; while (s < e && /\s/.test(text[s])) s++; while (e > s && /\s/.test(text[e - 1])) e--; return [s, e]; }).filter(x => x[1] > x[0]).sort((a, b) => a[0] - b[0]);
+      const o = []; t.forEach(x => { const l = o[o.length - 1]; if (l && x[0] <= l[1] + (/^\s*$/.test(text.slice(l[1], x[0])) ? 1e9 : 0)) l[1] = Math.max(l[1], x[1]); else o.push([x[0], x[1]]); }); return o;
+    }
+    function hasRaw(reg) { return reg.textContent.indexOf('\\(') >= 0; }
+    function applyRegion(reg, key) {
+      const d = D[key], rng = d && d.rng ? d.rng : [], have = reg.querySelector('mark.adm-hl');
+      if (!rng.length && !have) return;
+      if (hasRaw(reg)) return;
+      const sig = JSON.stringify(rng) + '|' + reg.textContent.length; if (reg._h4sig === sig) return;
+      reg.querySelectorAll('mark.adm-hl').forEach(m => { const p = m.parentNode; while (m.firstChild) p.insertBefore(m.firstChild, m); p.removeChild(m); });
+      const { list } = regionNodes(reg);
+      rng.slice().reverse().forEach(r => {
+        for (let i = list.length - 1; i >= 0; i--) {
+          const it = list[i], s = Math.max(r[0], it.s) - it.s, e = Math.min(r[1], it.s + it.l) - it.s; if (e <= s) continue;
+          let mid = it.n; if (e < it.l) mid.splitText(e); if (s > 0) mid = mid.splitText(s);
+          const m = document.createElement('mark'); m.className = 'adm-hl'; mid.parentNode.insertBefore(m, mid); m.appendChild(mid);
+        }
+      });
+      reg._h4sig = JSON.stringify(rng) + '|' + reg.textContent.length;
+    }
+    /* ---------- calculator display overrides ---------- */
+    function lcdKey(lcd) {
+      const u = lcd.closest(UNIT); if (!u) return null; const k = unitKey(u); if (!k) return null;
+      const all = Array.from(u.querySelectorAll('.calc-pair .calc-lcd[data-expr]')), i = all.indexOf(lcd); return i < 0 ? null : 'C|' + k + '|' + i;
+    }
+    function redraw(lcd) {
+      const cv = lcd.querySelector('canvas'); if (cv) cv.remove(); lcd.removeAttribute('data-done'); lcd._lcd = null;
+      calcLcd(lcd.parentElement);
+    }
+    function applyCalc(root) {
+      root.querySelectorAll('.calc-pair .calc-lcd[data-expr]').forEach(l => {
+        const k = lcdKey(l); if (!k) return; const d = D[k];
+        if (l.dataset.h4o === undefined) { l.dataset.h4o = JSON.stringify([l.getAttribute('data-expr'), l.getAttribute('data-ans') || '']); }
+        const o = JSON.parse(l.dataset.h4o), want = d && !d.d ? [d.expr, d.ans] : o;
+        if (l.getAttribute('data-expr') === want[0] && (l.getAttribute('data-ans') || '') === want[1]) return;
+        l.setAttribute('data-expr', want[0]); l.setAttribute('data-ans', want[1]); redraw(l);
+      });
+      if (isAdm()) root.querySelectorAll('.calc-pair > .calc-side, .calc-rail-item > .calc-side').forEach(s => {
+        if (!s.querySelector(':scope > .calc-edit-btn')) { const b = document.createElement('button'); b.type = 'button'; b.className = 'calc-edit-btn'; b.title = 'Edit this calculator display (admin)'; b.textContent = '✎'; s.appendChild(b); }
+      });
+      if (window.calcDockUpdate) window.calcDockUpdate();
+    }
+    function openDlg(lcd) {
+      const k = lcdKey(lcd); if (!k) return;
+      const o = JSON.parse(lcd.dataset.h4o || '[]'), curE = lcd.getAttribute('data-expr'), curA = lcd.getAttribute('data-ans') || '';
+      const ov = document.createElement('div'); ov.className = 'h4-dlg';
+      ov.innerHTML = '<div><b>Edit calculator display</b> (saved for the calculator only)<br><small>Markup: \\frac{a}{b}  \\sqrt{a}  ^{a}  \\neg  \\ans. Everything else is typed as is.</small><label>Typed equation<textarea rows="3"></textarea></label><label>Answer<input type="text"></label><div class="h4-prev"></div><p><button type="button" data-a="save"><b>Save</b></button><button type="button" data-a="reset">Reset to original</button><button type="button" data-a="cancel">Cancel</button></p></div>';
+      const ta = ov.querySelector('textarea'), inp = ov.querySelector('input'), prev = ov.querySelector('.h4-prev'); ta.value = curE; inp.value = curA;
+      function draw() { prev.innerHTML = ''; const b = document.createElement('div'); b.className = 'calc-lcd'; b.setAttribute('data-expr', ta.value); b.setAttribute('data-ans', inp.value); prev.appendChild(b); try { calcLcd(prev); } catch (e) {} }
+      ta.addEventListener('input', draw); inp.addEventListener('input', draw);
+      ov.addEventListener('click', e => {
+        const a = e.target.dataset && e.target.dataset.a; if (e.target === ov || a === 'cancel') { ov.remove(); return; }
+        if (a === 'save') { if (ta.value === o[0] && inp.value === o[1]) put(k, { d: 1 }); else put(k, { expr: ta.value, ans: inp.value }); ov.remove(); sched(); }
+        if (a === 'reset') { put(k, { d: 1 }); ov.remove(); sched(); }
+      });
+      document.body.appendChild(ov); draw(); ta.focus();
+    }
+    document.addEventListener('click', e => {
+      const b = e.target.closest && e.target.closest('.calc-edit-btn'); if (!b) return;
+      e.preventDefault(); e.stopPropagation();
+      const ri = b.closest('.calc-rail-item'), pair = ri ? ri._src : b.closest('.calc-pair'), lcd = pair && pair.querySelector('.calc-lcd[data-expr]');
+      if (lcd) openDlg(lcd);
+    }, true);
+    /* ---------- highlight button ---------- */
+    let hb = null, hbT = 0;
+    function selInfo() {
+      const s = window.getSelection && window.getSelection(); if (!s || s.isCollapsed || !s.rangeCount) return null;
+      const r = s.getRangeAt(0), a = r.commonAncestorContainer.nodeType === 1 ? r.commonAncestorContainer : r.commonAncestorContainer.parentElement; if (!a) return null;
+      const u = a.closest(UNIT); if (!u) return null;
+      const reg = regionsOf(u.parentElement ? u.parentElement : document).find(x => x.el.contains(a) && unitKey(u) && x.key.indexOf('H|' + unitKey(u) + '|') === 0); if (!reg) return null;
+      return { r, reg };
+    }
+    function offsetAt(list, cont, off) {
+      let tot = 0;
+      for (const it of list) {
+        if (cont === it.n) return it.s + Math.max(0, Math.min(off, it.l));
+        const rg = document.createRange(); rg.selectNodeContents(it.n); const c = rg.comparePoint(cont, off);
+        if (c < 0) return it.s; tot = it.s + it.l;
+      }
+      return tot;
+    }
+    function hideBtn() { if (hb) { hb.remove(); hb = null; } }
+    function showBtn() {
+      if (!isAdm()) return hideBtn(); const si = selInfo(); if (!si) return hideBtn();
+      if (hasRaw(si.reg.el)) return hideBtn();
+      const rc = si.r.getBoundingClientRect(); if (!hb) { hb = document.createElement('button'); hb.type = 'button'; hb.className = 'adm-hl-btn'; hb.textContent = 'Highlight'; hb.addEventListener('mousedown', e => e.preventDefault()); hb.addEventListener('touchstart', e => e.preventDefault(), { passive: false }); hb.addEventListener('click', doHl); document.body.appendChild(hb); }
+      hb.style.left = Math.max(6, Math.min(window.innerWidth - 96, rc.left)) + 'px'; hb.style.top = Math.max(6, rc.top - 36) + 'px';
+    }
+    function doHl() {
+      const si = selInfo(); if (!si) return hideBtn();
+      const { list, text } = regionNodes(si.reg.el), s = offsetAt(list, si.r.startContainer, si.r.startOffset), e = offsetAt(list, si.r.endContainer, si.r.endOffset);
+      if (e <= s) return hideBtn();
+      let cur = (D[si.reg.key] && D[si.reg.key].rng) || [];
+      const covered = cur.some(x => x[0] <= s && x[1] >= e); let nx = [];
+      if (covered) cur.forEach(x => { if (x[1] <= s || x[0] >= e) nx.push(x); else { if (x[0] < s) nx.push([x[0], s]); if (x[1] > e) nx.push([e, x[1]]); } });
+      else nx = cur.concat([[s, e]]);
+      put(si.reg.key, { rng: trim(text, nx) });
+      window.getSelection().removeAllRanges(); hideBtn(); si.reg.el._h4sig = ''; sched();
+    }
+    document.addEventListener('selectionchange', () => { clearTimeout(hbT); hbT = setTimeout(showBtn, 250); });
+    /* ---------- apply loop ---------- */
+    let st = 0, ob = null;
+    function run() {
+      st = 0; if (ob) ob.disconnect();
+      try {
+        document.querySelectorAll('.view.active').forEach(v => { regionsOf(v).forEach(r => applyRegion(r.el, r.key)); applyCalc(v); });
+      } catch (e) { console.error('hint4 tools', e); }
+      if (ob) ob.observe(document.body, { childList: true, subtree: true });
+    }
+    function sched() { if (!st) st = setTimeout(run, 350); }
+    ob = new MutationObserver(sched);
+    function boot() { ob.observe(document.body, { childList: true, subtree: true }); sched(); }
+    if (document.body) boot(); else document.addEventListener('DOMContentLoaded', boot);
+    window.__h4Tools = { sched, D: () => D };
   })();
   function gammaize(els) {
     const list = !els ? [document.body] : (Array.isArray(els) ? els : [els]);
