@@ -6,7 +6,7 @@ a Mechanical Engineering board exam reviewer. It has grown very large
 session doesn't have to rediscover these conventions from scratch — read
 this fully before making any edits.
 
-**Current filename**: `MEBoards_ PracticeHub_by LAX_v1.4.21.50.html` (note the
+**Current filename**: `MEBoards_ PracticeHub_by LAX_v1.4.21.51.html` (note the
 space after the underscore — it's part of the real filename). The filename
 is renamed to match the version number on every version bump (see the
 in-app Changelog view and the version comment near the top of the file for
@@ -887,3 +887,4 @@ Changelog view.
 **AERC BOOK Engineering Mechanics (v1.4.21.0, LAX 2026-12-11):** chapter 1 of the book: `aercEm1Data` (71 problems, `num` = book number, no Problem 8; `view-aerc-book-1`, `AERC_QUIZ_VIEWS`, `RAILS`), built from the uploaded "Engineering Mechanics" PDF. **Solving priority (LAX): REFRESHER WAY first, then the BOOK WAY** (written as Shift + Solve with unit cancellation per RULINGS 17). The same version switched the other AERC BOOK Machine Design sections to the Refresher solution wherever a Refresher problem matches (Key, Clutch, Brakes, Bearing, Machineries Handbook, Beltings, Chain & Sprocket, Stresses; details and the unchanged Stresses #62 / #115 are in the diary). On every AERC BOOK upload check the Refresher sets first.
 
 **FSRS Solving mode (v1.4.21.50, LAX 2026-12-16):** the Refresher problem sets (Math, PPE, MD) are FSRS cards too (`FSRS_SOLVE`, `kind:"s"`, scope `sall/smath/sppe/smd`; plain scopes stay Terms). Same Right n/5 / Hard flow; the full solution shows after answering.
+**FSRS Solving cards layout (v1.4.21.51, LAX 2026-12-16):** solution slides in between question and choices after `FSRS_SOL_DELAY`, calc displays on the right rail (`RAILS` view-fsrs), one click on a display = pre-selected rating button.
