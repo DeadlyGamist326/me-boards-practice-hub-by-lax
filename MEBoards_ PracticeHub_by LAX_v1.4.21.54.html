@@ -142229,7 +142229,7 @@ addEventListener('message',e=>{
   /* the app can read the typed equation and the answer back (admin display editor) */
   if(d.calcGet){
     let o='';for(const c of expr){switch(c){case FS:o+='\\frac{';break;case FM:o+='}{';break;case FE:o+='}';break;case XS:o+='^{';break;case XE:o+='}';break;case RS:o+='\\sqrt{';break;case RE:o+='}';break;case NS:o+='\\root{';break;case NM:o+='}{';break;case NE:o+='}';break;case ANS:o+='\\ans ';break;case '\ue003':o+='\\neg ';break;default:o+=FNAME[c]?'\\'+FNAME[c]+' ':c}}
-    parent.postMessage({calcGot:{expr:o.replace(/ $/,''),ans:typeof result==='string'?result:''},id:d.id},'*');
+    parent.postMessage({calcGot:{expr:o.replace(/ $/,''),ans:(resLines&&resLines.length&&resLines[0].l==='X='?'X='+resLines[0].v:(typeof result==='string'?result:''))},id:d.id},'*');
   }
   /* the app can load a new equation into this open calculator */
   if(typeof d.calcLoad==='string'){
