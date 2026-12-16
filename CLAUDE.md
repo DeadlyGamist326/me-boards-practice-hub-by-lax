@@ -891,3 +891,4 @@ Changelog view.
 **FSRS Solving cards look (v1.4.21.51, LAX 2026-12-16):** they reuse the Refresher set classes (`.question`, `.q-text`, `.choices/.choice`, `.hint-panel.hint-solution`), no custom blue box.
 **FSRS Solving cards snap (v1.4.21.53, LAX 2026-12-16):** `fsrsSnapCard` scrolls each new Solving card to just under the sticky header.
 **FSRS Solving cards Undo visible (v1.4.21.54, LAX 2026-12-16):** `fsrsSnapCard` aligns the Undo row, not the card, under the header.
+**FSRS Solving cards highlights (admin, dev-only, LAX 2026-12-16):** a Solving card has `data-h4key` (`quiz-refresher-set-<sub>-<set>-question-<idx>`), so the admin highlight editor works on its question and solution with the same keys as the set page. No changelog entry, no version bump.

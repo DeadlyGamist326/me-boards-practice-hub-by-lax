@@ -1875,6 +1875,7 @@ function layoutAll(t){
     (function () { let n = 0; const t = setInterval(() => { n++; if (isAdm() && window.__meFsrsCloud && window.__meFsrsCloud()) { clearInterval(t); syncNow(); } else if (n > 100) clearInterval(t); }, 3000); })();
     setInterval(() => { if (document.visibilityState !== 'hidden') syncNow(); }, 60000);
     function unitKey(unit) {
+      if (unit.dataset && unit.dataset.h4key) return unit.dataset.h4key;
       if (unit.id) return unit.id;
       const v = unit.closest('.view'); if (!v) return null;
       return v.id + '#' + Array.from(v.querySelectorAll(UNIT)).indexOf(unit);
@@ -1894,7 +1895,7 @@ function layoutAll(t){
       root.querySelectorAll(UNIT).forEach(u => {
         const k = unitKey(u); if (!k) return;
         const q = u.querySelector('.q-text, .sp-title');
-        if (q && !q.closest('[id^="quiz-refresher-terms-"], #quiz-f2f-mastery-3, #view-fsrs')) out.push({ el: q, key: 'H|' + k + '|q' });
+        if (q && !q.closest('[id^="quiz-refresher-terms-"], #quiz-f2f-mastery-3') && (!q.closest('#view-fsrs') || u.dataset.h4key)) out.push({ el: q, key: 'H|' + k + '|q' });
         u.querySelectorAll('.hint-solution').forEach((s, i) => out.push({ el: s, key: 'H|' + k + '|s' + i }));
       });
       return out;
@@ -62450,7 +62451,7 @@ function fsrsPool() {
     data.forEach((x, i) => {
       if (!x || typeof x.answer !== "number" || x.answer < 0 || !Array.isArray(x.choices) || !x.choices.length || !Array.isArray(x.hints) || !x.hints.length) return;
       const num = x.num || String(i + 1); let key = "S" + sub + n + "_" + num; while (seen[key]) key += "b"; seen[key] = 1;
-      out.push({ key, kind: "s", sub, set: n, num, topic: (x.topics && x.topics[0]) || "Problem", q: x.q, choices: x.choices, a: x.answer, sol: x.hints[x.hints.length - 1] });
+      out.push({ key, kind: "s", sub, set: n, num, topic: (x.topics && x.topics[0]) || "Problem", q: x.q, choices: x.choices, a: x.answer, sol: x.hints[x.hints.length - 1], idx: i });
     });
   }));
   return (fsrsPoolCache = out);
@@ -62836,7 +62837,7 @@ function fsrsShow0() {
 function fsrsCard(cur) {
   const it = cur.it, m = fsrsLoad(), card = m[it.key] || null, today = fsrsDay(), practice = cur.kind === "again";
   const solv = it.kind === "s"; // Solving cards use the classes of the Refresher set itself (.question, .q-text, .choices/.choice, .hint-panel)
-  const wrap = document.createElement("div"); wrap.className = "tmb-card" + (solv ? " question fsrs-setlook" : "");
+  const wrap = document.createElement("div"); wrap.className = "tmb-card" + (solv ? " question fsrs-setlook" : ""); if (solv) wrap.dataset.h4key = "quiz-refresher-set-" + it.sub + "-" + it.set + "-question-" + it.idx; // same key as the set page, so admin highlights are shared
   const meta = document.createElement("div"); meta.className = "tm-meta";
   // A review card that comes back due needs one right answer (like Anki); a new term, or a review card answered wrong in this session, needs 5.
   const need = () => card && !(fsrsStats.lap || {})[it.key] ? 1 : 5;
