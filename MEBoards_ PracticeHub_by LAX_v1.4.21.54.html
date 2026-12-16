@@ -1931,6 +1931,12 @@ function layoutAll(t){
       const cv = lcd.querySelector('canvas'); if (cv) cv.remove(); lcd.removeAttribute('data-done'); lcd._lcd = null;
       calcLcd(lcd.parentElement);
     }
+    /* the pencil goes on every display: inline ones in the page AND the copies on the right rail, which live outside any view, so they are handled on their own (LAX 2026-12-16: the pencil was missing on the rail) */
+    function addEditBtns(root) {
+      root.querySelectorAll('.calc-pair > .calc-side, .calc-rail-item > .calc-side').forEach(s => {
+        if (!s.querySelector(':scope > .calc-edit-btn')) { const b = document.createElement('button'); b.type = 'button'; b.className = 'calc-edit-btn'; b.title = 'Edit this calculator display (admin)'; b.textContent = '\u270E'; s.appendChild(b); }
+      });
+    }
     function applyCalc(root) {
       root.querySelectorAll('.calc-pair .calc-lcd[data-expr]').forEach(l => {
         const k = lcdKey(l); if (!k) return; const d = D[k];
@@ -1939,9 +1945,7 @@ function layoutAll(t){
         if (l.getAttribute('data-expr') === want[0] && (l.getAttribute('data-ans') || '') === want[1]) return;
         l.setAttribute('data-expr', want[0]); l.setAttribute('data-ans', want[1]); redraw(l);
       });
-      if (isAdm()) root.querySelectorAll('.calc-pair > .calc-side, .calc-rail-item > .calc-side').forEach(s => {
-        if (!s.querySelector(':scope > .calc-edit-btn')) { const b = document.createElement('button'); b.type = 'button'; b.className = 'calc-edit-btn'; b.title = 'Edit this calculator display (admin)'; b.textContent = '✎'; s.appendChild(b); }
-      });
+      if (isAdm()) addEditBtns(root);
       if (window.calcDockUpdate) window.calcDockUpdate();
     }
     /* the display is edited on the real calculator window: its keys build the equation, Save reads the typed equation and the answer back */
@@ -2017,11 +2021,13 @@ function layoutAll(t){
       st = 0; if (ob) ob.disconnect();
       try {
         document.querySelectorAll('.view.active').forEach(v => { regionsOf(v).forEach(r => applyRegion(r.el, r.key)); applyCalc(v); });
+        if (isAdm()) { addEditBtns(document); document.querySelectorAll('.calc-rail-item').forEach(it => { if (it.style.display !== 'none' && !it.querySelector('.calc-edit-btn')) addEditBtns(it); }); }
       } catch (e) { console.error('hint4 tools', e); }
       if (ob) ob.observe(document.body, { childList: true, subtree: true });
     }
     function sched() { if (!st) st = setTimeout(run, 350); }
     ob = new MutationObserver(sched);
+    setInterval(() => { if (isAdm()) sched(); }, 2500);
     function boot() { ob.observe(document.body, { childList: true, subtree: true }); sched(); }
     if (document.body) boot(); else document.addEventListener('DOMContentLoaded', boot);
     window.__h4Tools = { sched, D: () => D };
