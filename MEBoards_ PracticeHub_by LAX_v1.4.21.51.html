@@ -1794,6 +1794,7 @@ function layoutAll(t){
       .concat([1, 2, 3, 4, 5, 6, 7, 8].map(n => ({ view: 'view-refresher-set-ppe-' + n, root: 'quiz-refresher-set-ppe-' + n, unit: '.question' })))
       .concat([1, 2, 3, 4, 5, 6].map(n => ({ view: 'view-refresher-set-math-' + n, root: 'quiz-refresher-set-math-' + n, unit: '.question' })))
       .concat([1, 2, 3, 4, 5, 6].map(n => ({ view: 'view-refresher-set-md-' + n, root: 'quiz-refresher-set-md-' + n, unit: '.question' })))
+      .concat([{ view: 'view-fsrs', root: 'fsrs-stage', unit: '.tmb-card' }])
       .concat([{ view: 'view-f2f-mastery-3', root: 'quiz-f2f-mastery-3', unit: '.question' }])
       .concat([9, 10, 11].map(n => ({ view: 'view-missed-ppe-' + n, root: 'quiz-missed-ppe-' + n, unit: '.question' })))
       .concat([{ view: 'view-missed-md-1', root: 'quiz-missed-md-1', unit: '.question' }, { view: 'view-samples-md-1', root: 'samples-md-1', unit: '.sample-problem' }, { view: 'view-md-ps-1', root: 'quiz-md-ps-1', unit: '.question' }, { view: 'view-md-trivia-1', root: 'quiz-md-1', unit: '.question' }, { view: 'view-samples-md-2', root: 'samples-md-2', unit: '.sample-problem' }, { view: 'view-md-ps-2', root: 'quiz-md-ps-2', unit: '.question' }, { view: 'view-md-trivia-2', root: 'quiz-md-2', unit: '.question' }, { view: 'view-samples-md-3', root: 'samples-md-3', unit: '.sample-problem' }, { view: 'view-samples-md-4', root: 'samples-md-4', unit: '.sample-problem' }, { view: 'view-md-ps-3', root: 'quiz-md-ps-3', unit: '.question' }, { view: 'view-md-trivia-3', root: 'quiz-md-3', unit: '.question' }, { view: 'view-md-trivia-4', root: 'quiz-md-4', unit: '.question' }, { view: 'view-md-ps-4', root: 'quiz-md-ps-4', unit: '.question' }, { view: 'view-samples-md-5', root: 'samples-md-5', unit: '.sample-problem' }, { view: 'view-samples-md-6', root: 'samples-md-6', unit: '.sample-problem' }, { view: 'view-md-trivia-5', root: 'quiz-md-5', unit: '.question' }, { view: 'view-md-trivia-6', root: 'quiz-md-6', unit: '.question' }, { view: 'view-md-ps-5', root: 'quiz-md-ps-5', unit: '.question' }, { view: 'view-md-ps-6', root: 'quiz-md-ps-6', unit: '.question' }, { view: 'view-aerc-md-1', root: 'quiz-aerc-md-1', unit: '.question' }, { view: 'view-aerc-book-6', root: 'quiz-aerc-book-6', unit: '.question' }, { view: 'view-aerc-md-2', root: 'quiz-aerc-md-2', unit: '.question' }, { view: 'view-aerc-book-7', root: 'quiz-aerc-book-7', unit: '.question' }, { view: 'view-aerc-md-5', root: 'quiz-aerc-md-5', unit: '.question' }, { view: 'view-aerc-md-6', root: 'quiz-aerc-md-6', unit: '.question' }, { view: 'view-aerc-book-17', root: 'quiz-aerc-book-17', unit: '.question' }, { view: 'view-aerc-book-16', root: 'quiz-aerc-book-16', unit: '.question' }, { view: 'view-aerc-book-15', root: 'quiz-aerc-book-15', unit: '.question' }, { view: 'view-aerc-book-1', root: 'quiz-aerc-book-1', unit: '.question' }, { view: 'view-aerc-book-4', root: 'quiz-aerc-book-4', unit: '.question' }, { view: 'view-aerc-book-18', root: 'quiz-aerc-book-18', unit: '.question' }, { view: 'view-aerc-book-19', root: 'quiz-aerc-book-19', unit: '.question' }, { view: 'view-aerc-book-20', root: 'quiz-aerc-book-20', unit: '.question' }, { view: 'view-builder', root: 'fb-stage', unit: '.idt-card' }]);
@@ -3859,6 +3860,7 @@ function layoutAll(t){
   .fsrs-rbtn span { font-size: 12px; color: var(--sub); font-weight: 400; }
   .fsrs-rbtn.sug { border-color: var(--accent); }
   .fsrs-r1 b { color: #c0392b; } .fsrs-r2 b { color: #d68910; } .fsrs-r3 b { color: #1e8449; } .fsrs-r4 b { color: #2471a3; }
+  .fsrs-sol { overflow: hidden; }
   .fsrs-pics { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; } .fsrs-pics img { max-width: 100%; max-height: 220px; border: 1px solid var(--line); border-radius: 6px; }
   .fsrs-undo-row { margin: 6px 0; }
   #fsrs-lock { margin: 10px 0; padding: 14px; border: 2px solid #c0392b; border-radius: 10px; background: rgba(192,57,43,.08); text-align: center; position: sticky; top: 70px; z-index: 30; }
@@ -62777,7 +62779,23 @@ function fsrsStat() {
   const k = fsrsCounts();
   document.getElementById("fsrs-stat").textContent = "Due today: " + k.due + " · New left today: " + k.newLeft + " · Mastered today: " + k.mastered + " / " + (k.mastered + k.due + k.newLeft) + " · Rated this session: " + fsrsStats.rated + " · Well known (21+ day memory): " + k.learned + " / " + k.total;
 }
+// Solving cards (LAX 2026-12-16): after an answer the red/green result is seen first (FSRS_SOL_DELAY, asked as 15 ms, too short to see), then the solution slides in between the question and the choices; on the next card it slides out again first.
+const FSRS_SOL_DELAY = 350; let fsrsShowTok = 0;
 function fsrsShow() {
+  const st = document.getElementById("fsrs-stage"), old = st.querySelector(".fsrs-sol"), tok = ++fsrsShowTok;
+  if (!old || !old.offsetHeight || fsrsAdopting) { st.style.pointerEvents = ""; return fsrsShow0(); }
+  st.style.pointerEvents = "none"; old.style.height = old.offsetHeight + "px"; old.offsetHeight; old.style.transition = "height .25s ease, opacity .25s ease"; old.style.height = "0px"; old.style.opacity = "0"; old.style.paddingTop = old.style.paddingBottom = "0px";
+  const t0 = Date.now(), tick = () => { if (window.calcDockUpdate) window.calcDockUpdate(); if (Date.now() - t0 < 300) requestAnimationFrame(tick); }; tick();
+  setTimeout(() => { if (tok !== fsrsShowTok) return; st.style.pointerEvents = ""; fsrsShow0(); }, 260);
+}
+// Click once on a calculator display of the solution = the pre-selected rating button (a double click still copies it into the calculator).
+(function () {
+  let t = null;
+  const target = e => { const l = e.target.closest && e.target.closest(".calc-lcd"); if (!l) return null; const it = l.closest(".calc-rail-item"), p = it ? it._src : l.closest(".calc-pair"); return p && p.closest && p.closest("#fsrs-stage .fsrs-sol") ? p : null; };
+  document.addEventListener("click", e => { if (!target(e)) return; clearTimeout(t); t = setTimeout(() => { const w = document.querySelector("#fsrs-stage .tmb-card[data-done]"), b = w && w.querySelector(".fsrs-rbtn.sug"); if (b && !fsrsRated) b.click(); }, 260); }, true);
+  document.addEventListener("dblclick", e => { if (target(e)) clearTimeout(t); }, true);
+})();
+function fsrsShow0() {
   const st = document.getElementById("fsrs-stage"); st.innerHTML = ""; fsrsRated = false; fsrsStat();
   const cur = fsrsQ[fsrsI];
   // state before this card is answered, for Undo
@@ -62810,8 +62828,18 @@ function fsrsCard(cur) {
   // Rating bar (not for repeats): on the card from the start, Again pre-selected; a right answer moves the pre-selection to Hard, a wrong one keeps Again.
   const bar = document.createElement("div"); bar.className = "fsrs-rate", rbtns = [];
   // Solving cards show the full solution (Hint 4) as soon as the card is answered.
-  const showSol = () => { if (!solv || wrap.querySelector(".fsrs-sol")) return; const s = document.createElement("div"); s.className = "idt-reveal fsrs-sol"; s.innerHTML = '<div class="idt-reveal-title">Full solution:</div>' + it.sol; wrap.appendChild(s); idtTypeset(s); };
-  const reveal = () => { if (wrap.dataset.done) return false; wrap.dataset.done = "1"; hl(it.q, it.kw); box.children[order.indexOf(it.a)].classList.add("ok"); showSol(); return true; };
+  const showSol = () => {
+    if (!solv || wrap.querySelector(".fsrs-sol")) return;
+    const sl = document.createElement("div"); sl.className = "idt-reveal fsrs-sol"; sl.style.height = "0px"; sl.style.opacity = "0";
+    sl.innerHTML = '<div class="idt-reveal-title">Full solution:</div>' + it.sol; wrap.insertBefore(sl, box); // between the question and the choices
+    const go = () => {
+      const h = sl.scrollHeight; sl.style.transition = "height .35s ease, opacity .35s ease"; sl.style.height = h + "px"; sl.style.opacity = "1";
+      const t0 = Date.now(), tick = () => { if (window.calcDockUpdate) window.calcDockUpdate(); if (Date.now() - t0 < 500) requestAnimationFrame(tick); }; tick();
+      setTimeout(() => { sl.style.height = "auto"; sl.style.transition = ""; if (window.calcDockUpdate) window.calcDockUpdate(); }, 400);
+    };
+    if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([sl]).then(go, go); else go();
+  };
+  const reveal = () => { if (wrap.dataset.done) return false; wrap.dataset.done = "1"; hl(it.q, it.kw); box.children[order.indexOf(it.a)].classList.add("ok"); return true; };
   const setSug = g => { rbtns.forEach((x, i) => x.classList.toggle("sug", i + 1 === g)); if (rbtns[1] && (!card || (fsrsStats.lap || {})[it.key] || (need() === 5 && (fsrsStats.cnt[it.key] || 0) >= 5))) rbtns[1].querySelector("span").textContent = "1 day"; };
   {
     const o = FSRS.outcomes(card, today), names = ["", "Again", "Hard", "Good", "Easy"];
@@ -62834,7 +62862,7 @@ function fsrsCard(cur) {
         first = true; wrap.dataset.done = "1"; setTimeout(fsrsSessSave, 0); fsrsStudyAnswer(right);
         if (!right) { fsrsStats.lap = fsrsStats.lap || {}; fsrsStats.lap[it.key] = 1; }
         if (!right && (fsrsStats.cnt[it.key] || 0) === 4) { fsrsStats.cnt[it.key] = 3; meta.textContent = metaTxt(); } if (right) fsrsStats.cnt[it.key] = (fsrsStats.cnt[it.key] || 0) + 1; meta.textContent = metaTxt();
-        hl(it.q, it.kw); showSol();
+        hl(it.q, it.kw); if (solv) setTimeout(showSol, FSRS_SOL_DELAY);
         b.classList.add(right ? "ok" : "bad"); if (!right) box.children[order.indexOf(it.a)].classList.add("ok");
         setSug(right && need() === 1 ? 2 : right && (fsrsStats.cnt[it.key] || 0) >= 5 ? 2 : 1);
       }
