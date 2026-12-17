@@ -291,9 +291,10 @@
 <script>
 const entries = {
   "2026-12-17": {
-    stamp: "v1.4.21.56 (dev-only)",
-    title: "Admin calculator-display editor: Save did nothing",
+    stamp: "v1.4.21.56 \u2013 v1.4.21.57",
+    title: "Flagged Solving items (custom study); admin calculator-display editor Save fix",
     body: [
+      "v1.4.21.57 (LAX 2026-12-17): flag a Refresher Solving problem for custom study. Hover the problem number (tap it on touch) and a flag button shows under it; a flagged number carries a red flag mark. Works on the Math/PPE/MD Refresher Set pages (`quiz-refresher-set-<sub>-<n>`, hook in `renderQuizNow`) and on FSRS Solving cards (top-right of the card). Key `S<sub><set>_<num>` = the FSRS Solving key. Flags are per account: Firestore `users/<uid>/fsrs/state` field `~flags` (key -> [time, 1|0], newest wins; falls back to the `cards` doc if refused; NO new Firestore rules needed) with a copy in localStorage `meFlagsV1:<uid>`. New FLAGGED SOLVING button under the FSRS button in every Refresher home block opens `view-flagged` (`flaggedOpen`, `flaggedRender`): subject and set chips plus the usual topic filter, rendered with `renderQuizNow('flagged-quiz')` (no saved progress, no completion banner, calculator rail entry added). Unflagging inside the list does not remove the item until the list is reopened or re-filtered (LAX). Custom study is plain practice and does not touch the FSRS schedule. Terms sets have no flag. Highlight keys in the Flagged list reuse the set page key (`data-h4key`).",
       "Root cause found with the real calculator in headless Chromium (LAX 2026-12-17, Save looked dead even after Shift + Solve): the Save button holds `<b>Save</b>` and the bar click handler read `e.target.dataset.a`, so a click on the bold text matched nothing and neither the old note nor `calcGet` was triggered. The handler now uses `closest('[data-a]')`. The Shift + Solve path (`X=` line, PR 745) was fine; the calculator never got asked.",
       "Save now also shows a message when the calculator is not ready or does not answer within 2.5 s. Tested end to end on PPE Refresher Set 7 problem 1, Hint 4 (rail pencil): edit after `=` (display and answer update), edit after Shift + Solve (`2X=10` saves as X=5), Save with no result (message), Cancel, reload (override persists), Reset to original. Not tested in the browser: the Solving FSRS card rail (same code, key from `data-h4key`)."
     ]
