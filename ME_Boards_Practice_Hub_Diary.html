@@ -290,6 +290,14 @@
 
 <script>
 const entries = {
+  "2026-12-17": {
+    stamp: "v1.4.21.56 (dev-only)",
+    title: "Admin calculator-display editor: Save did nothing",
+    body: [
+      "Root cause found with the real calculator in headless Chromium (LAX 2026-12-17, Save looked dead even after Shift + Solve): the Save button holds `<b>Save</b>` and the bar click handler read `e.target.dataset.a`, so a click on the bold text matched nothing and neither the old note nor `calcGet` was triggered. The handler now uses `closest('[data-a]')`. The Shift + Solve path (`X=` line, PR 745) was fine; the calculator never got asked.",
+      "Save now also shows a message when the calculator is not ready or does not answer within 2.5 s. Tested end to end on PPE Refresher Set 7 problem 1, Hint 4 (rail pencil): edit after `=` (display and answer update), edit after Shift + Solve (`2X=10` saves as X=5), Save with no result (message), Cancel, reload (override persists), Reset to original. Not tested in the browser: the Solving FSRS card rail (same code, key from `data-h4key`)."
+    ]
+  },
   "2026-12-16": {
     stamp: "v1.4.21.48 \u2013 v1.4.21.56",
     title: "Terms Sets: Shuffle also mixes the answer choices; highlight fix; FSRS Solving mode",
