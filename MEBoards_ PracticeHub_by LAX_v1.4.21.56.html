@@ -1960,15 +1960,16 @@ function layoutAll(t){
       bar = document.createElement('div'); bar.className = 'h4-bar';
       bar.innerHTML = '<b>Editing a calculator display</b> <span class="h4-note">Use the calculator keys, then press = (or Shift + Solve) so the answer shows.</span> <button type="button" data-a="save"><b>Save</b></button><button type="button" data-a="reset">Reset to original</button><button type="button" data-a="cancel">Cancel</button>';
       bar.addEventListener('click', e => {
-        const a = e.target.dataset && e.target.dataset.a; if (!a) return;
+        const bt = e.target.closest && e.target.closest('[data-a]'), a = bt && bt.dataset.a; if (!a) return; /* the click can land on the bold text inside the button */
         if (a === 'cancel') closeBar();
         else if (a === 'reset') { put(editing.k, { d: 1 }); closeBar(); sched(); }
-        else if (a === 'save') { if (!api.get()) note('The calculator is still loading, try again.'); }
+        else if (a === 'save') { if (!api.get()) { note('The calculator is not ready yet, try again in a second.'); return; } const ed = editing; clearTimeout(ed.t); ed.t = setTimeout(() => { if (editing === ed) note('The calculator did not answer. Close it and press the pencil again.'); }, 2500); }
       });
       document.body.appendChild(bar);
     }
     window.addEventListener('message', e => {
       const g = e.data && e.data.calcGot; if (!g || !editing) return;
+      clearTimeout(editing.t);
       if (!g.ans) { note('No answer yet: press = (or Shift + Solve) on the calculator, then Save.'); return; }
       if (g.expr === editing.orig[0] && g.ans === editing.orig[1]) put(editing.k, { d: 1 }); else put(editing.k, { expr: g.expr, ans: g.ans });
       closeBar(); sched();
