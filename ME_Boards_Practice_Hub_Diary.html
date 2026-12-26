@@ -291,9 +291,10 @@
 <script>
 const entries = {
   "2026-12-26": {
-    stamp: "v1.4.22.6",
-    title: "Calculator: colon separator, x!, Pol( and Rec( support",
+    stamp: "v1.4.22.6 \u2013 v1.4.22.7",
+    title: "Calculator: colon separator, x!, Pol( and Rec( support and keys",
     body: [
+      "v1.4.22.7 (LAX 2026-12-26): the three keys are wired in `MAP`: `xinv:['INV','!',':']` (Shift + x\u207b\u00b9 = x!), `'n_+':['+','\\ue032']` (Shift + + = Pol(), `'n_\u2212':['-','\\ue033']` (Shift + \u2212 = Rec(). Checked in the floating calculator: 7! = 5040, Pol(3,4) gives r=5 and theta=53.13010235, Rec(5,30) gives X=4.330127019 and Y=2.5, no page errors. The Calculator Key Map artifact marks them built.",
       "Calculator x!, Pol( and Rec( (LAX 2026-12-26, no version bump, no changelog line: no key is wired to them yet, LAX maps the keys himself). Glyphs added in both copies (calculator core and `calcLcdEngine`): G (5x9) P, l, text e (\\ue030), theta, !, GS (5x6) !; o, c and the small P, R, l, text e already existed. Tokens: POLF = \\ue032, RECF = \\ue033 (3-letter FNG words like Ans, in FNS/FNAME as pol / rec, so markup `\\pol(` `\\rec(` and the literal text Pol( Rec( both parse in the core and in the solution-display engine), x! = the plain character '!' (flat() turns it into fct(base), 0 to 69 like Casio, else Cannot calculate). Pol( gives r and theta in degrees, Rec( gives X and Y, shown as two result lines (r= / theta= , X= / Y=) and stored in X and Y (the calculator is degrees only). Wiring for LAX: in `MAP`, put '\\ue032' (Pol() / '\\ue033' (Rec() / '!' in the shift slot (index 1) of the key you want, e.g. `'n_+':['+','\\ue032']`, `xinv:['INV','!',':']`. The keyboard cannot type P, p or the text e.",
       "v1.4.22.6 (LAX 2026-12-26): calculator colon (:) is an equation separator (`colonSegs`, `colonSt` in the calculator source, `press('=')` branch). First = computes the part before the first colon, each further = the next part (`colonSt` remembers line + index, any other key resets), after the last part it wraps to the first. Ans takes the part value. Errors: empty part (\"Both sides of the colon need an equation or a value\") and a colon inside a fraction, root, power, abs bar or parenthesis. Typing a colon inside a fraction was already blocked. Shift+Solve with a colon is unchanged (still needs one = and X). The display does not mark which part is shown; only the result changes."
     ]
