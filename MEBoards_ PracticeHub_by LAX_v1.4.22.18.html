@@ -171303,7 +171303,7 @@ function sciToks(chars){
   if(!em)return chars.map(c=>({c}));
   return [...em[1]].map(c=>({c})).concat([{c:'\u00d7',low:true},{c:'\ue024',neg:em[2]==='-'}],[...em[3]].map(c=>({c,small:true})));
 }
-function sciGlyph(o){return o.low?'00000 00000 00000 00000 10001 01010 00100 01010 10001':o.c==='\ue024'?'00000 00000 '+(o.neg?'01111':'00000')+' 00000 00000 10111 10101 10101 10111':o.small?GS[o.c]:o.c==='\ue057'?G['-']:G[o.c==='-'?'\ue003':o.c]}
+function sciGlyph(o){return o.low?'00000 00000 00000 00000 10001 01010 00100 01010 10001':o.c==='\ue024'?'00000 00000 '+(o.neg?'01111':'00000')+' 00000 00000 10111 10101 10101 10111':o.small?GS[o.c]:G[o.c==='-'?'\ue003':o.c]}
 /* menus (LAX, 2026-10-23): MODE, MODE-3/5/7/8, APPS (by mode), Shift + MODE. Small 5x6 words, 4 rows per screen (a header takes one row), items go across then down, numbering restarts at 1 on every screen, Up and Down change screen. */
 const MENUS={"MODE":{"columns":2,"screens":[{"header":"","items":["1:COMP","2:CPLX","3:STAT","4:BASE","5:EQN","6:TABLE","7:MATX","8:VCTR"]}]},"MODE-3":{"columns":2,"screens":[{"header":"","items":["1:SD","2:Lin","3:Quad","4:Log","5:\ue040 EXP","6:ab EXP","7:Pwr","8:Inv"]}]},"MODE-5":{"columns":1,"screens":[{"header":"","items":["1:2 unknown EQN","2:3 unknown EQN","3:4 unknown EQN"]},{"header":"","items":["1:Quad EQN","2:Cubic EQN","3:Quart EQN"]}]},"MODE-7":{"columns":2,"screens":[{"header":"Matrix?","items":["1:MatA","2:MatB","3:MatC","4:MatD"]}]},"MODE-8":{"columns":2,"screens":[{"header":"Vector?","items":["1:VctA","2:VctB","3:VctC"]}]},"APPS Mode 1":{"columns":2,"screens":[{"header":"","items":["1:\u03a0","2:\u2211","3:Max","4:Min","5:Q...r","6:Mod","7:LCM","8:GCD"]}]},"APPS Mode 3":{"columns":2,"screens":[{"header":"","items":["1:Type","2:Data","3:Edit","4:S-SUM","5:S-VAR","6:S-PTS","7:Distr","8:Reg"]}]},"APPS Mode 7":{"columns":2,"screens":[{"header":"","items":["1:Dim","2:Data","3:MatA","4:MatB","5:MatC","6:MatD","7:MatAns"]},{"header":"","items":["1:Det","2:Trn","3:Ide","4:Adj","5:Inv"]}]},"APPS Mode 8":{"columns":2,"screens":[{"header":"","items":["1:Dim","2:Data","3:VctA","4:VctB","5:VctC","6:VctD","7:VctAns","8:Dot"]}]},"APPS Mode 2":{"columns":2,"screens":[{"header":"","items":["1:\u25b6r\u2220\u03b8","2:\u25b6a+b\ue056","3:Arg","4:Conjg","5:Real","6:Imag"]}]},"SHIFT-MODE CPLX":{"columns":1,"screens":[{"header":"","items":["1:a+b\ue056","2:r\u2220\u03b8"]}]},"SHIFT-MODE":{"columns":2,"screens":[{"header":"","items":["1:Maths","2:Line","3:Deg","4:Rad","5:Gra","6:Fix","7:Sci","8:Norm"]},{"header":"","items":["1:ab/c","2:d/c","3:CPLX","4:STAT","5:Disp","6:\u25c0CONT\u25b6"]}]}};
 let menu=null,calcMode=1,angUnit='d',cplxForm='a',ioMode='math',fracMode='dc';
@@ -171858,11 +171858,11 @@ function cplxCompute(js){
   return Z(Math.abs(v.re)<=th&&v.im!==0?0:v.re,Math.abs(v.im)<=th&&v.re!==0?0:v.im);
 }
 function cplxVal(js){const z=cplxCompute(js);return z.im===0?z.re:{re:z.re,im:z.im}}
-/* answer text: one line when it fits the 16 columns, else two lines (real part / imaginary part, or r / angle). \ue057 = the long minus between the two parts */
-function cpNum(v,p){return String(+v.toPrecision(p))}
+/* answer text: same style as the complex roots of EQN: one line when it fits the 16 columns, else two lines (real part / imaginary part, or r / angle) */
+function cpNum(v,p){return fmtNum(v,p===10?11:p)}
 function cpPolar(z){const r=Math.hypot(z.re,z.im);let th=Math.atan2(z.im,z.re)/(Math.PI/180);const q=Math.round(th*1e9)/1e9;if(Math.abs(q-th)<1e-12)th=q;th=angUnit==='r'?th*Math.PI/180:angUnit==='g'?th/0.9:th;return[r,th]}
 function cplxLines(z,form){
-  const MN='\ue057',COLS_=16;
+  const MN='-',COLS_=16;
   if(form==='p'){
     const[r,th]=cpPolar(z);
     for(let p=10;p>=1;p--){const t=cpNum(r,p)+'\u2220'+cpNum(th,p);if(p===10&&t.length<=COLS_)return[t];if(p===10)break}
