@@ -291,9 +291,10 @@
 <script>
 const entries = {
   "2026-12-26": {
-    stamp: "v1.4.22.6 \u2013 v1.4.22.9",
+    stamp: "v1.4.22.6 \u2013 v1.4.22.10",
     title: "Calculator: colon separator, x!, Pol( and Rec( support and keys",
     body: [
+      "v1.4.22.10 (LAX 2026-12-26): Rand (Shift + .) and i~Rand (Alpha + .) are single word tokens `RANDF` / `IRANDF` (like Ans: `FNG`, `fnW` 24 / 36, one unit for Backspace, cursor and selection), display only: `=` says \"Rand has no function yet.\" via `noFuncMsg`. EXP key now types the small-cap `EXPC` (\u1d07, flat() turns it into E, so 2\u1d073 = 2000). LAX's glyphs for R, a, n, d, i, E, \u1d07 and ~ (G and GS) are applied in both copies via one Object.assign after the menu letters; the redundant `RR` glyph was removed. Glyph editor artifact JzggHoSSNMPY9Agt6Bev3m produced the strings.",
       "v1.4.22.9 (LAX 2026-12-26): function token + \"(\" is one unit: `fnPair`/`fnSnap` keep the cursor (Left, Right, click) and `normSel` keep a selection from splitting them, `backspace()` removes both.",
       "v1.4.22.8 (LAX 2026-12-26): LAX's edited dot-matrix glyphs replace G and GS for ( ) ! and the theta (G u03b8, GS \u03b8) in both copies of the glyph tables (calculator core and calc-lcd-engine); nothing else changed.",
       "v1.4.22.7 (LAX 2026-12-26): the three keys are wired in `MAP`: `xinv:['INV','!',':']` (Shift + x\u207b\u00b9 = x!), `'n_+':['+','\\ue032']` (Shift + + = Pol(), `'n_\u2212':['-','\\ue033']` (Shift + \u2212 = Rec(). Checked in the floating calculator: 7! = 5040, Pol(3,4) gives r=5 and theta=53.13010235, Rec(5,30) gives X=4.330127019 and Y=2.5, no page errors. The Calculator Key Map artifact marks them built.",
