@@ -290,6 +290,13 @@
 
 <script>
 const entries = {
+  "2026-12-26": {
+    stamp: "v1.4.22.6",
+    title: "Calculator: colon separator",
+    body: [
+      "v1.4.22.6 (LAX 2026-12-26): calculator colon (:) is an equation separator (`colonSegs`, `colonSt` in the calculator source, `press('=')` branch). First = computes the part before the first colon, each further = the next part (`colonSt` remembers line + index, any other key resets), after the last part it wraps to the first. Ans takes the part value. Errors: empty part (\"Both sides of the colon need an equation or a value\") and a colon inside a fraction, root, power, abs bar or parenthesis. Typing a colon inside a fraction was already blocked. Shift+Solve with a colon is unchanged (still needs one = and X). The display does not mark which part is shown; only the result changes."
+    ]
+  },
   "2026-12-25": {
     stamp: "v1.4.21.58 \u2013 v1.4.22.5",
     title: "AERC BOOK Mathematics: clickable topic outline",
