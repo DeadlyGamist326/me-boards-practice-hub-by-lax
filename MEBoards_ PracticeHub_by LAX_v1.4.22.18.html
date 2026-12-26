@@ -171546,7 +171546,7 @@ function drawOps(ops){
   ops.forEach(o=>{
     if(o.bar)ctx.fillRect(o.x*S,o.y*S,o.w*S,S);
     else if(o.sq){const R=o.h-3,mid=Math.floor(R/2),top=R-mid;glyph(Array(top).fill('0001').concat(Array(mid).fill('0010'),['1010','0110','0010']).join(' '),o.x,o.y)}
-    else if(o.fn){if(!FNG[o.fn][o.small?'s':'n'])return;FNG[o.fn][o.small?'s':'n'].forEach((g,k)=>g&&glyph(g,o.x+6*k,o.y))}
+    else if(o.fn){if(!FNG[o.fn][o.small?'s':'n'])return;FNG[o.fn][o.small?'s':'n'].forEach((g,k)=>glyph(g,o.x+6*k,o.y))}
     else if(o.integ)glyph(intRows(o.h),o.x,o.y);
     else if(o.ddxbar)glyph(DDX_BAR,o.x,o.y);
     else if(o.par)glyph(parenRows(o.c,o.h,o.small),o.x,o.y);
