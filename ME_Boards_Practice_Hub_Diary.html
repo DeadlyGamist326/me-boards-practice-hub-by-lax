@@ -291,9 +291,10 @@
 <script>
 const entries = {
   "2026-12-26": {
-    stamp: "v1.4.22.6 \u2013 v1.4.22.10",
+    stamp: "v1.4.22.6 \u2013 v1.4.22.11",
     title: "Calculator: colon separator, x!, Pol( and Rec( support and keys",
     body: [
+      "v1.4.22.11 (LAX 2026-12-26): x! checked in a headless run of the floating calculator against LAX's Casio list (5!, 0!, 69!, 70!, 2.5!, (-5)!, -5!, 7-1!, (7-1)!, !5, 5!!, ! after a closing parenthesis). Only two things differed: `evalExpr` now falls back to scientific form with up to 10 digits when mantissa + x10 + exponent fit the 16 columns (69! = 1.711224524x10^98, was 6 digits), and the `=` error line now says Math ERROR (x! out of range, not whole or negative) or Syntax ERROR (! typed first or after an operator) instead of the generic message. 3!! = 720 (repeated !, as Casio); 5!! = 120! = Math ERROR.",
       "v1.4.22.10 (LAX 2026-12-26): Rand (Shift + .) and i~Rand (Alpha + .) are single word tokens `RANDF` / `IRANDF` (like Ans: `FNG`, `fnW` 24 / 36, one unit for Backspace, cursor and selection), display only: `=` says \"Rand has no function yet.\" via `noFuncMsg`. EXP key now types the small-cap `EXPC` (\u1d07, flat() turns it into E, so 2\u1d073 = 2000). LAX's glyphs for R, a, n, d, i, E, \u1d07 and ~ (G and GS) are applied in both copies via one Object.assign after the menu letters; the redundant `RR` glyph was removed. Glyph editor artifact JzggHoSSNMPY9Agt6Bev3m produced the strings.",
       "v1.4.22.9 (LAX 2026-12-26): function token + \"(\" is one unit: `fnPair`/`fnSnap` keep the cursor (Left, Right, click) and `normSel` keep a selection from splitting them, `backspace()` removes both.",
       "v1.4.22.8 (LAX 2026-12-26): LAX's edited dot-matrix glyphs replace G and GS for ( ) ! and the theta (G u03b8, GS \u03b8) in both copies of the glyph tables (calculator core and calc-lcd-engine); nothing else changed.",
