@@ -291,9 +291,10 @@
 <script>
 const entries = {
   "2026-12-26": {
-    stamp: "v1.4.22.6 \u2013 v1.4.22.25",
+    stamp: "v1.4.22.6 \u2013 v1.4.22.26",
     title: "Calculator: colon separator, x!, Pol( and Rec( support and keys",
     body: [
+      "v1.4.22.26 (LAX 2026-12-26, CPLX test sheet #2/#4/#14): CPLX answers get the F<->D look only when both parts are exact (flag cxInex set by sin/cos at non-90 angles, non-perfect sqrt, ln/exp/pi/e, non-integer powers, atan etc.; cplxMakeDisp builds resDisp.cx, resTokens draws a/b + c/d i). Irrational answers (10\u222030+5\u2220120, 5\u2220(-30)) stay decimal; (1+i)\u00f72 shows 1/2+1/2i and F<->D gives 0.5+0.5i. Two-line answers and r\u2220\u03b8 form stay decimal. Open [H] items still unconfirmed: Abs( key placement.",
       "v1.4.22.25 (LAX 2026-12-26): calculator CPLX mode (calcMode 2): the \u222b key (press() INTEG) types \u2220 instead; other modes unchanged.",
       "v1.4.22.24 (LAX 2026-12-26): normal G M = LAX's final string (11011 on rows 3 and 4).",
       "v1.4.22.23 (LAX 2026-12-26): normal G M replaced by LAX's corrected string in the Apps-menu-words override block (both copies).",
