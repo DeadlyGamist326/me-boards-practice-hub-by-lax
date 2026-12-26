@@ -1356,6 +1356,13 @@ const FNG={"\ue020": {"s": ["00000 01111 10000 01110 00001 11110", "00100 00000 
 const FNS=Object.keys(FNG),FNAME={'\ue020':'sin','\ue021':'cos','\ue022':'tan'};
 const ANS='\ue023';
 FNG[ANS]={n:["00100 01010 01010 10001 10001 11111 10001 10001 10001","00000 00000 10110 11001 10001 10001 10001 10001 10001","00000 00000 01110 10001 10000 01110 00001 10001 01110"],s:["01110 10001 10001 11111 10001 10001","00000 10110 11001 10001 10001 10001","00000 01111 10000 01110 00001 11110"]};
+/* Pol( = token POLF, Rec( = token RECF, x! = the character '!' (not on any key yet: LAX maps them in MAP), LAX 2026-12-26: letters P o l / R e c and the ! sign in normal (5x9) and small (5x6) size */
+const POLF='\ue032',RECF='\ue033';
+Object.assign(G,{"P": "11110 10001 10001 10001 11110 10000 10000 10000 10000", "l": "01100 00100 00100 00100 00100 00100 00100 00100 01110", "\ue030": "00000 00000 01110 10001 10001 11111 10000 10001 01110", "\u03b8": "01110 10001 10001 10001 11111 10001 10001 10001 01110", "!": "00100 00100 00100 00100 00100 00100 00000 00100 00100"});
+Object.assign(GS,{"!": "00100 00100 00100 00100 00000 00100"});
+FNG[POLF]={n:[G.P,G.o,G.l],s:[GS.P,GS.o,GS.l]};
+FNG[RECF]={n:["11110 10001 10001 10001 11110 10100 10010 10010 10001",G["\ue030"],G.c],s:[GS.R,GS["\ue030"],GS.c]};
+FNS.push(POLF,RECF);FNAME[POLF]='pol';FNAME[RECF]='rec';
 const fnW=c=>(FNS.includes(c)||c===ANS)?18:6;
 const hasFrac=it=>it.t==='f'||((it.t==='r'||it.t==='n')&&it.seq.items.some(hasFrac))||(it.t==='x'&&it.seq.items.some(hasFrac));
 function parenRows(c,h,small){
@@ -1493,6 +1500,8 @@ function layoutAll(t){
             else { const k = Object.keys(FNAME).find(q => FNAME[q] === m[1]); if (k) out.push(k); }
           } else if (c === '^' && src[i + 1] === '{') { i += 2; const a = seq(); i++; out.push(XS, ...a, XE); }
           else if (c === ' ') i++;
+          else if (c === 'P' && src.startsWith('Pol(', i)) { out.push(POLF); i += 3; }
+          else if (c === 'R' && src.startsWith('Rec(', i)) { out.push(RECF); i += 3; }
           else { out.push(c); i++; }
         }
         return out;
@@ -170960,6 +170969,13 @@ const FNG={"\ue020": {"s": ["00000 01111 10000 01110 00001 11110", "00100 00000 
 const FNS=Object.keys(FNG),FNAME={'\ue020':'sin','\ue021':'cos','\ue022':'tan'};
 const ANS='\ue023';
 FNG[ANS]={n:["00100 01010 01010 10001 10001 11111 10001 10001 10001","00000 00000 10110 11001 10001 10001 10001 10001 10001","00000 00000 01110 10001 10000 01110 00001 10001 01110"],s:["01110 10001 10001 11111 10001 10001","00000 10110 11001 10001 10001 10001","00000 01111 10000 01110 00001 11110"]};
+/* Pol( = token POLF, Rec( = token RECF, x! = the character '!' (not on any key yet: LAX maps them in MAP), LAX 2026-12-26: letters P o l / R e c and the ! sign in normal (5x9) and small (5x6) size */
+const POLF='\ue032',RECF='\ue033';
+Object.assign(G,{"P": "11110 10001 10001 10001 11110 10000 10000 10000 10000", "l": "01100 00100 00100 00100 00100 00100 00100 00100 01110", "\ue030": "00000 00000 01110 10001 10001 11111 10000 10001 01110", "\u03b8": "01110 10001 10001 10001 11111 10001 10001 10001 01110", "!": "00100 00100 00100 00100 00100 00100 00000 00100 00100"});
+Object.assign(GS,{"!": "00100 00100 00100 00100 00000 00100"});
+FNG[POLF]={n:[G.P,G.o,G.l],s:[GS.P,GS.o,GS.l]};
+FNG[RECF]={n:["11110 10001 10001 10001 11110 10100 10010 10010 10001",G["\ue030"],G.c],s:[GS.R,GS["\ue030"],GS.c]};
+FNS.push(POLF,RECF);FNAME[POLF]='pol';FNAME[RECF]='rec';
 
 /* new keys: 10 (for 10^box), M, colon, question mark, the ^-1 symbol, ln, log, abs bars */
 const TEN='\ue024',INV1='\ue025',LNF='\ue026',LOGF='\ue027',AS='\ue028',AE='\ue029',BS='\ue02a',BE='\ue02b';
@@ -171212,9 +171228,10 @@ function render(){
 }
 
 /* evaluation */
+let pr2=null;/* Pol( and Rec( leave their two results here */
 function evalNum(e){
   const js=e.replace(//g,'-').replace(/(\d+)(\d+)/g,'nCr($1,$2)').replace(/(\d+)(\d+)/g,'nPr($1,$2)').replace(/e/g,'(Math.E)').replace(/×/g,'*').replace(/÷/g,'/').replace(/\^/g,'**').replace(/%/g,'/100').replace(/π/g,'(Math.PI)').replace(/√\(/g,'Math.sqrt(');
-  if(!/^[0-9+\-*/().,MathEPInCrpowsiocqlgb ]*$/.test(js))throw 0;
+  if(!/^[0-9+\-*/().,MathEPInCrpowsiocqlgbf ]*$/.test(js))throw 0;
   const nPr=(n,r)=>{let p=1;for(let k=0;k<r;k++)p*=n-k;return p},nCr=(n,r)=>{let p=nPr(n,r);for(let k=2;k<=r;k++)p/=k;return Math.round(p)};
   const root=(n,x)=>(x<0&&Math.round(n)%2===1&&Math.round(n)===n)?-Math.pow(-x,1/n):Math.pow(x,1/n),DG=Math.PI/180,rd=x=>{const r=x%360;return r<0?r+360:r},
     sin=x=>{const a=rd(x);return a%90===0?[0,1,0,-1][a/90]:Math.sin(a*DG)},
@@ -171223,7 +171240,11 @@ function evalNum(e){
   const cl=v=>{const r=Math.round(v*1e9)/1e9;return Math.abs(r-v)<1e-12?r:v},
     ln=x=>Math.log(x),lg=x=>Math.log10(x),lgb=b=>x=>Math.log(x)/Math.log(b),
     asn=x=>cl(Math.asin(x)/DG),acs=x=>cl(Math.acos(x)/DG),atn=x=>cl(Math.atan(x)/DG);
-  const v=Function('nCr','nPr','root','pow','sin','cos','tan','ln','lg','lgb','asn','acs','atn','"use strict";return ('+js+')')(nCr,nPr,root,Math.pow,sin,cos,tan,ln,lg,lgb,asn,acs,atn);
+  /* x! (0 to 69 like Casio), Pol(x,y) -> r, theta in degrees, Rec(r,theta) -> x, y */
+  const fct=n=>{if(!(n>=0)||n!==Math.floor(n)||n>69)return NaN;let q=1;for(let k=2;k<=n;k++)q*=k;return q},
+    plr=(x,y)=>{const r=cl(Math.hypot(x,y)),t=cl(Math.atan2(y,x)/DG);pr2={k:'pol',a:r,b:t};return r},
+    rct=(r,t)=>{const x=cl(r*cos(t)),y=cl(r*sin(t));pr2={k:'rec',a:x,b:y};return x};
+  const v=Function('nCr','nPr','root','pow','sin','cos','tan','ln','lg','lgb','asn','acs','atn','fct','plr','rct','"use strict";return ('+js+')')(nCr,nPr,root,Math.pow,sin,cos,tan,ln,lg,lgb,asn,acs,atn,fct,plr,rct);
   if(!isFinite(v))throw 0;
   return v;
 }
@@ -171319,6 +171340,7 @@ function flat(xv){
     else if(c===BE){s+='))';skipMul=true}
     else if(c===AE)s+='))';
     else if(c===INV1){}
+    else if(c==='!'){const[r,b]=takeBase(s);s=r+'fct('+b+')'}
     else if(c===NS)s+=(/[0-9.)]$/.test(s)?'*':'')+'root((';else if(c===NM)s+='),(';else if(c===NE)s+='))';
     else if(c===RE)s+='))';
     else{
@@ -171331,7 +171353,7 @@ function flat(xv){
       else if(c===TEN)s+='10';
       else if(c===LOGF&&expr[ci+1]===BS)s+='lgb';
       else if(INVNAME[c]&&expr[ci+1]===INV1){s+=INVNAME[c];ci++}
-      else if(FNAME[c])s+=FNAME[c];
+      else if(FNAME[c])s+=(c===POLF?'plr':c===RECF?'rct':FNAME[c]);
       else if(c===ANS)s+='('+varText(lastValue||0)+')';
       else if(VARS.includes(c))s+='('+varText(c==='X'&&xv!==undefined?xv:(vars[c]||0))+')';
       else s+=c;
@@ -171470,6 +171492,7 @@ function colonSegs(){
 function noFuncMsgNoColon(){const k=expr;expr=expr.filter(c=>c!==':');try{return noFuncMsg()}finally{expr=k}}
 function noFuncMsg(){
   const NF={'i':'i',':':'The colon','M':'M',',':'The comma','?':'The question mark'};
+  if(expr.includes(POLF)||expr.includes(RECF))delete NF[','];
   for(const c of expr){const n=NF[c]||(c==='%'?'':BLOCK_NAMES[c]);if(n)return n+' has no function yet.'}
   return '';
 }
@@ -171490,6 +171513,7 @@ function calcKey(k){
 }
 const AFTER_KEY=new Set(['i','FRAC','SQRT','CBRT','\ue027','\ue026','\ue003','\ue020','\ue021','\ue022','ABS','(','0','1','2','3','4','5','6','7','8','9','.','TEN','ASIN','ACOS','ATAN','π',':','LOGB','A','B','C','D','E','F','Y','M','e']);
 const AFTER_ANS=new Set(['INV','∠','POW','SQ',')','×','÷','+','-','NROOT','CUBE','%','\ue002','\ue001']);
+AFTER_KEY.add('\ue032');AFTER_KEY.add('\ue033');AFTER_ANS.add('!');
 function press(k){
   err('');
   if(menu){menuKey(k);return}
@@ -171574,7 +171598,7 @@ function press(k){
       hp=hist.length-1;draft=null;afterResult=true;
     }catch(e){result='';colonSt=null;err(typeof e==='string'?e:(noFuncMsgNoColon()||'Cannot calculate this.'))}
   }
-  else if(k==='='){try{result=evalExpr(flat());lastValue=evalNum(flat());if(expr.length&&JSON.stringify(expr)!==JSON.stringify(hist[hist.length-1]))hist.push(expr.slice());hp=hist.length-1;draft=null;afterResult=true}catch(e){result='';err(noFuncMsg()||'Cannot calculate this.')}}
+  else if(k==='='){try{pr2=null;result=evalExpr(flat());lastValue=evalNum(flat());if(pr2&&(expr[0]===POLF||expr[0]===RECF)){const nm=pr2.k==='pol'?['r=','\u03b8=']:['X=','Y='];resLines=[{l:nm[0],v:fmtNum(pr2.a,12)},{l:nm[1],v:fmtNum(pr2.b,12)}];vars.X=pr2.a;vars.Y=pr2.b;result=''}if(expr.length&&JSON.stringify(expr)!==JSON.stringify(hist[hist.length-1]))hist.push(expr.slice());hp=hist.length-1;draft=null;afterResult=true}catch(e){result='';err(noFuncMsg()||'Cannot calculate this.')}}
   else{
     if(inFrac()&&!GS[k])err((BLOCK_NAMES[k]||k)+' is not allowed inside a fraction or exponent.');
     else{expr.splice(cur,0,k);cur++}
@@ -171682,6 +171706,8 @@ addEventListener('keydown',e=>{
   let k=m[e.key]||e.key;
   const cmd=['⌫','AC','=','FRAC','POW','LEFT','RIGHT','UP','DOWN'];
   if(k.length!==1&&!cmd.includes(k))return;
+  if(k==='P'||k==='p'||k==='\ue030')return;
+  if(k==='l')k='L';
   if(!(k in G)&&!cmd.includes(k)&&(k.toUpperCase() in G))k=k.toUpperCase();
   if(k in G||cmd.includes(k)){e.preventDefault();press(k)}
 });
@@ -171718,6 +171744,8 @@ function parseMarkup(src){
         else{const k=Object.keys(FNAME).find(q=>FNAME[q]===m[1]);if(k)out.push(k)}
       }else if(c==='^'&&src[i+1]==='{'){i+=2;const a=seq();i++;out.push(XS,...a,XE)}
       else if(c===' ')i++;
+      else if(c==='P'&&src.startsWith('Pol(',i)){out.push(POLF);i+=3}
+      else if(c==='R'&&src.startsWith('Rec(',i)){out.push(RECF);i+=3}
       else{out.push(c);i++}
     }
     return out;
