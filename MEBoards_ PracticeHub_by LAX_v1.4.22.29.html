@@ -10765,7 +10765,8 @@ function fpfPick(btn) {
 
 const CHANGELOG = [
   { version: "1.4.22.29", date: "2026-12-27", changes: [
-    "Calculator: the X and Y column labels in the MODE 3 (STAT) table now use the same small dot font as the numbers."
+    "Calculator: the X and Y column labels in the MODE 3 (STAT) table now use the same small dot font as the numbers.",
+    "Calculator: Shift + MODE page 2, 4:STAT has a new 1:ON 2:OFF setting. When ON, the MODE 3 data table always shows an extra FREQ column (X and FREQ, or X, Y and FREQ)."
   ] },
   { version: "1.4.22.28", date: "2026-12-26", changes: [
     "Calculator: MODE 3 (STAT) now opens a data table. 1:SD has an X column, types 2 to 8 have X and Y columns. Type a number or an expression and press = to store it and move down; the arrow keys move between cells, and Del clears a cell. The numbers use a new, smaller dot font so more rows fit.",
@@ -171354,7 +171355,7 @@ function sciToks(chars){
 }
 function sciGlyph(o){return o.low?'00000 00000 00000 00000 10001 01010 00100 01010 10001':o.c==='\ue024'?'00000 00000 '+(o.neg?'01111':'00000')+' 00000 00000 10111 10101 10101 10111':o.small?GS[o.c]:G[o.c==='-'?'\ue003':o.c]}
 /* menus (LAX, 2026-10-23): MODE, MODE-3/5/7/8, APPS (by mode), Shift + MODE. Small 5x6 words, 4 rows per screen (a header takes one row), items go across then down, numbering restarts at 1 on every screen, Up and Down change screen. */
-const MENUS={"MODE":{"columns":2,"screens":[{"header":"","items":["1:COMP","2:CPLX","3:STAT","4:BASE","5:EQN","6:TABLE","7:MATX","8:VCTR"]}]},"MODE-3":{"columns":2,"screens":[{"header":"","items":["1:SD","2:Lin","3:Quad","4:Log","5:\ue040 EXP","6:ab EXP","7:Pwr","8:Inv"]}]},"MODE-5":{"columns":1,"screens":[{"header":"","items":["1:2 unknown EQN","2:3 unknown EQN","3:4 unknown EQN"]},{"header":"","items":["1:Quad EQN","2:Cubic EQN","3:Quart EQN"]}]},"MODE-7":{"columns":2,"screens":[{"header":"Matrix?","items":["1:MatA","2:MatB","3:MatC","4:MatD"]}]},"MODE-8":{"columns":2,"screens":[{"header":"Vector?","items":["1:VctA","2:VctB","3:VctC"]}]},"APPS Mode 1":{"columns":2,"screens":[{"header":"","items":["1:\u03a0","2:\u2211","3:Max","4:Min","5:Q...r","6:Mod","7:LCM","8:GCD"]}]},"APPS Mode 3":{"columns":2,"screens":[{"header":"","items":["1:Type","2:Data","3:Edit","4:S-SUM","5:S-VAR","6:S-PTS","7:Distr","8:Reg"]}]},"APPS Mode 3 SD":{"columns":2,"screens":[{"header":"","items":["1:Type","2:Data","3:Edit","4:S-SUM","5:S-VAR","6:S-PTS","7:Distr"]}]},"APPS Mode 7":{"columns":2,"screens":[{"header":"","items":["1:Dim","2:Data","3:MatA","4:MatB","5:MatC","6:MatD","7:MatAns"]},{"header":"","items":["1:Det","2:Trn","3:Ide","4:Adj","5:Inv"]}]},"APPS Mode 8":{"columns":2,"screens":[{"header":"","items":["1:Dim","2:Data","3:VctA","4:VctB","5:VctC","6:VctD","7:VctAns","8:Dot"]}]},"APPS Mode 2":{"columns":2,"screens":[{"header":"","items":["1:\u25b6r\u2220\u03b8","2:\u25b6a+b\ue056","3:Arg","4:Conjg","5:Real","6:Imag"]}]},"SHIFT-MODE CPLX":{"columns":1,"screens":[{"header":"","items":["1:a+b\ue056","2:r\u2220\u03b8"]}]},"SHIFT-MODE":{"columns":2,"screens":[{"header":"","items":["1:Maths","2:Line","3:Deg","4:Rad","5:Gra","6:Fix","7:Sci","8:Norm"]},{"header":"","items":["1:ab/c","2:d/c","3:CPLX","4:STAT","5:Disp","6:\u25c0CONT\u25b6"]}]}};
+const MENUS={"MODE":{"columns":2,"screens":[{"header":"","items":["1:COMP","2:CPLX","3:STAT","4:BASE","5:EQN","6:TABLE","7:MATX","8:VCTR"]}]},"MODE-3":{"columns":2,"screens":[{"header":"","items":["1:SD","2:Lin","3:Quad","4:Log","5:\ue040 EXP","6:ab EXP","7:Pwr","8:Inv"]}]},"MODE-5":{"columns":1,"screens":[{"header":"","items":["1:2 unknown EQN","2:3 unknown EQN","3:4 unknown EQN"]},{"header":"","items":["1:Quad EQN","2:Cubic EQN","3:Quart EQN"]}]},"MODE-7":{"columns":2,"screens":[{"header":"Matrix?","items":["1:MatA","2:MatB","3:MatC","4:MatD"]}]},"MODE-8":{"columns":2,"screens":[{"header":"Vector?","items":["1:VctA","2:VctB","3:VctC"]}]},"APPS Mode 1":{"columns":2,"screens":[{"header":"","items":["1:\u03a0","2:\u2211","3:Max","4:Min","5:Q...r","6:Mod","7:LCM","8:GCD"]}]},"APPS Mode 3":{"columns":2,"screens":[{"header":"","items":["1:Type","2:Data","3:Edit","4:S-SUM","5:S-VAR","6:S-PTS","7:Distr","8:Reg"]}]},"APPS Mode 3 SD":{"columns":2,"screens":[{"header":"","items":["1:Type","2:Data","3:Edit","4:S-SUM","5:S-VAR","6:S-PTS","7:Distr"]}]},"APPS Mode 7":{"columns":2,"screens":[{"header":"","items":["1:Dim","2:Data","3:MatA","4:MatB","5:MatC","6:MatD","7:MatAns"]},{"header":"","items":["1:Det","2:Trn","3:Ide","4:Adj","5:Inv"]}]},"APPS Mode 8":{"columns":2,"screens":[{"header":"","items":["1:Dim","2:Data","3:VctA","4:VctB","5:VctC","6:VctD","7:VctAns","8:Dot"]}]},"APPS Mode 2":{"columns":2,"screens":[{"header":"","items":["1:\u25b6r\u2220\u03b8","2:\u25b6a+b\ue056","3:Arg","4:Conjg","5:Real","6:Imag"]}]},"SHIFT-MODE STAT":{"columns":1,"screens":[{"header":"","items":["1:ON","2:OFF"]}]},"SHIFT-MODE CPLX":{"columns":1,"screens":[{"header":"","items":["1:a+b\ue056","2:r\u2220\u03b8"]}]},"SHIFT-MODE":{"columns":2,"screens":[{"header":"","items":["1:Maths","2:Line","3:Deg","4:Rad","5:Gra","6:Fix","7:Sci","8:Norm"]},{"header":"","items":["1:ab/c","2:d/c","3:CPLX","4:STAT","5:Disp","6:\u25c0CONT\u25b6"]}]}};
 let menu=null,calcMode=1,angUnit='d',cplxForm='a',ioMode='math',fracMode='dc';
 const shiftMark=n=>n==='Maths'?ioMode==='math':n==='Line'?ioMode==='line':n==='ab/c'?fracMode==='abc':n==='d/c'?fracMode==='dc':n==='Deg'?angUnit==='d':n==='Rad'?angUnit==='r':n==='Gra'?angUnit==='g':false;/* angle unit: d = Deg (default), r = Rad, g = Gra (Shift + MODE) */
 function menuToks(s){const o=[];for(let i=0;i<s.length;i++){if(s.startsWith('...',i)){o.push('...');i+=2}else o.push(s[i]==='\ue040'?'e':s[i]==='e'?'\ue030':s[i]==='i'?'\ue031':s[i]==='\ue056'?'i':s[i])}return o}
@@ -171367,7 +171368,7 @@ function renderMenu(){
   for(let y=0;y<DH;y++)for(let x=0;x<DW;x++)ctx.fillRect(x*S,y*S,S-1,S-1);
   ctx.fillStyle=cssv('--ink');
   let row=0;if(sc.header){menuDraw(sc.header,0,1);row=1}
-  sc.items.forEach((it,k)=>menuDraw(it+((menu.id==='MODE'&&it.startsWith(calcMode+':'))||(menu.id==='SHIFT-MODE'&&shiftMark(it.slice(2)))?'\u25c0':''),two?(k%2)*48:0,1+9*(row+(two?Math.floor(k/2):k))));
+  sc.items.forEach((it,k)=>menuDraw(it+((menu.id==='MODE'&&it.startsWith(calcMode+':'))||(menu.id==='SHIFT-MODE'&&shiftMark(it.slice(2)))||(menu.id==='SHIFT-MODE STAT'&&(it==='1:ON')===statFreq)?'\u25c0':''),two?(k%2)*48:0,1+9*(row+(two?Math.floor(k/2):k))));
   if(menu.page>0)glyph('00100 01110 11111',DW-6,1);
   if(menu.page<m.screens.length-1)glyph('11111 01110 00100',DW-6,DH-5);
 }
@@ -171381,6 +171382,8 @@ function menuPick(name){
   if(id==='APPS Mode 1'){const t={Max:MAXF,Min:MINF,'Q...r':QRF,Mod:MODF,LCM:LCMF,GCD:GCDF}[name];if(t){menu=null;return [t]}}
   if(id==='APPS Mode 2'){const t={'\u25b6r\u2220\u03b8':TORP,'\u25b6a+b\ue056':TORR,Arg:ARGF,Conjg:CNJF,Real:REALF,Imag:IMAGF}[name];menu=null;return t?[t]:undefined}
   if(id==='SHIFT-MODE'&&name==='CPLX'){menu={id:'SHIFT-MODE CPLX',page:0};return}
+  if(id==='SHIFT-MODE'&&name==='STAT'){menu={id:'SHIFT-MODE STAT',page:0};return}
+  if(id==='SHIFT-MODE STAT'){statFreq=name==='ON';menu=null;err('STAT frequency column: '+name+'.');return}
   if(id==='SHIFT-MODE CPLX'){cplxForm=name[0]==='a'?'a':'p';menu=null;err('Complex answer: '+(cplxForm==='a'?'a+bi':'r\u2220\u03b8')+'.');return}
   if(id==='MODE'){
     const sub={STAT:'MODE-3',EQN:'MODE-5',MATX:'MODE-7',VCTR:'MODE-8'}[name];
@@ -171591,32 +171594,33 @@ function renderEqn(){
 
 /* STAT mode (LAX 2026-12-26, v1.4.22.28, ROUGH): MODE 3 opens the data table. Type 1 (SD) has an X column only, types 2-8 have X and Y. Up to 80 rows (1-var) or 40 (2-var). The numbers are drawn with the smallest font GT (3x5 dots, advance 4, draft glyphs: digits, '.', '-', and E for huge or tiny values).
    Typing uses the normal editor: = stores the value in the highlighted cell and moves down, Up/Down/Left/Right move (the typed entry is stored first), Del on an empty entry clears the cell. AC leaves the table, and only then does Apps work: 1 Type, 2 Data (back to the table), 3 Edit and the rest are not built yet. */
-const GT={"0":"111 101 101 101 111","1":"010 110 010 010 111","2":"111 001 111 100 111","3":"111 001 111 001 111","4":"101 101 111 001 001","5":"111 100 111 001 111","6":"111 100 111 101 111","7":"111 001 001 001 001","8":"111 101 111 101 111","9":"111 101 111 001 111",".":"000 000 000 000 010","-":"000 000 111 000 000","E":"111 100 111 100 111","X":"101 101 010 101 101","Y":"101 101 010 010 010"};
-let stat=null;
+const GT={"0":"111 101 101 101 111","1":"010 110 010 010 111","2":"111 001 111 100 111","3":"111 001 111 001 111","4":"101 101 111 001 001","5":"111 100 111 001 111","6":"111 100 111 101 111","7":"111 001 001 001 001","8":"111 101 111 101 111","9":"111 101 111 001 111",".":"000 000 000 000 010","-":"000 000 111 000 000","E":"111 100 111 100 111","X":"101 101 010 101 101","Y":"101 101 010 010 010","F":"111 100 111 100 100","R":"110 101 110 101 101","Q":"111 101 101 111 001"};
+let stat=null,statFreq=false;
 const ST_MAX=[80,40];
 function statStart(name){
   const two=name!=='SD',old=stat;
-  stat={type:name,two,X:old?old.X:[],Y:two&&old&&old.two?old.Y:[],ar:0,ac:0,rt:0,in:true};
+  stat={type:name,two,X:old?old.X:[],Y:two&&old&&old.two?old.Y:[],F:old?old.F:[],ar:0,ac:0,rt:0,in:true};
   expr=[];cur=0;result='';resLines=null;sel=null;stoTag=null;blink=true;
 }
+function statCols(){return stat.two?(statFreq?['X','Y','F']:['X','Y']):(statFreq?['X','F']:['X'])}
 function statLen(){
   const n=a=>{let k=a.length;while(k>0&&a[k-1]==null)k--;return k};
-  return Math.max(n(stat.X),stat.two?n(stat.Y):0);
+  return Math.max(...statCols().map(c=>n(stat[c])));
 }
 const statRows=()=>Math.min(ST_MAX[stat.two?1:0],statLen()+1);
-function statCell(v){if(v==null)return '';return fmtNum(v,10).replace('e+','E').replace('e','E').slice(0,10)}
+function statCell(v,w){if(v==null)return '';return fmtNum(v,10).replace('e+','E').replace('e','E').slice(0,w||10)}
 function statTxt(t,x,y){[...t].forEach((c,k)=>{const g=GT[c];g&&glyph(g,x+4*k,y)})}
 function statCommit(){
   if(!expr.length)return true;
   try{
     evalPreCheck();const v=evalNum(flat());
     if(!isFinite(v))throw 0;
-    const a=stat.ac?stat.Y:stat.X;while(a.length<stat.ar)a.push(null);
+    const a=stat[statCols()[stat.ac]];while(a.length<stat.ar)a.push(null);
     a[stat.ar]=v;expr=[];cur=0;sel=null;return true;
   }catch(x){calcErr(x,()=>'');return false}
 }
 function statGo(r,c){
-  stat.ar=Math.max(0,Math.min(statRows()-1,r));stat.ac=Math.max(0,Math.min(stat.two?1:0,c));
+  stat.ar=Math.max(0,Math.min(statRows()-1,r));stat.ac=Math.max(0,Math.min(statCols().length-1,c));
   expr=[];cur=0;sel=null;
 }
 function statKey(k){
@@ -171624,7 +171628,7 @@ function statKey(k){
   if(['SOLVE','CALC','EQ','STO','\u2220',':','\u2192'].includes(k)){err('This key is not used in the STAT data table.');render();return true}
   if(k==='AC'){s.in=false;expr=[];cur=0;sel=null;result='';resLines=null;blink=true;err('');render();return true}
   if(k==='='){if(!statCommit())return true;statGo(s.ar+1,s.ac);blink=true;render();return true}
-  if(k==='\u232b'&&!expr.length){const a=s.ac?s.Y:s.X;if(a.length>s.ar)a[s.ar]=null;blink=true;render();return true}
+  if(k==='\u232b'&&!expr.length){const a=s[statCols()[s.ac]];if(a.length>s.ar)a[s.ar]=null;blink=true;render();return true}
   if(k==='UP'||k==='DOWN'||((k==='LEFT'||k==='RIGHT')&&!expr.length)){
     if(!statCommit())return true;
     if(k==='UP')statGo(s.ar-1,s.ac);else if(k==='DOWN')statGo(s.ar+1,s.ac);else statGo(s.ar,s.ac+(k==='LEFT'?-1:1));
@@ -171642,17 +171646,19 @@ function renderStat(){
   ctx.fillStyle=cssv('--ghost');
   for(let y=0;y<DH;y++)for(let x=0;x<DW;x++)ctx.fillRect(x*S,y*S,S-1,S-1);
   ctx.fillStyle=cssv('--ink');
-  statTxt('X',14,2);if(s.two)statTxt('Y',57,2);
+  const cn=statCols(),LAY=[null,[[13,95]],[[13,52],[56,95]],[[13,38],[42,66],[70,95]]][cn.length];
+  if(s.ac>=cn.length)s.ac=cn.length-1;
+  cn.forEach((c,i)=>statTxt(c==='F'?'FREQ':c,LAY[i][0]+1,2));
   if(s.rt>0)glyph('00100 01110 11111',DW-12,1);
   if(s.rt+4<nR)glyph('11111 01110 00100',DW-6,1);
-  ctx.fillRect(11*S,0,S,(T-1)*S);if(s.two)ctx.fillRect(54*S,0,S,(T-1)*S);ctx.fillRect(0,8*S,DW*S,S);
+  ctx.fillRect(11*S,0,S,(T-1)*S);LAY.slice(1).forEach(l=>ctx.fillRect((l[0]-2)*S,0,S,(T-1)*S));ctx.fillRect(0,8*S,DW*S,S);
   for(let r=0;r<4;r++){
     const rr=s.rt+r,y=10+8*r;
     if(rr>=nR)break;
     const idx=String(rr+1);statTxt(idx,10-4*idx.length-1,y);
-    [[s.X,13,52,0],[s.Y,56,95,1]].forEach(([a,x0,x1,c])=>{
-      if(c&&!s.two)return;
-      const on=rr===s.ar&&c===s.ac,t=statCell(a[rr]);
+    cn.forEach((cc,c)=>{
+      const a=s[cc],x0=LAY[c][0],x1=LAY[c][1];
+      const on=rr===s.ar&&c===s.ac,t=statCell(a[rr],Math.floor((x1-x0+1)/4));
       if(on){ctx.fillRect(x0*S,(y-1)*S,(x1-x0+1)*S,7*S);ctx.fillStyle=EQ_BG}
       statTxt(t,x1-4*t.length-1,y);
       if(on)ctx.fillStyle=cssv('--ink');
