@@ -10766,6 +10766,7 @@ function fpfPick(btn) {
 const CHANGELOG = [
   { version: "1.4.22.29", date: "2026-12-27", changes: [
     "Calculator: the X and Y column labels in the MODE 3 (STAT) table now use the same small dot font as the numbers.",
+    "Calculator: in the MODE 3 table a number that does not fit is shown as a shorter number times 10 to a power (for example \u22121.023\u00b710 and a small 4 for the power), and the digits 1, 4, 7 and the decimal point were redrawn.",
     "Calculator: Shift + MODE page 2, 4:STAT has a new 1:ON 2:OFF setting. When ON, the MODE 3 data table always shows an extra FREQ column (X and FREQ, or X, Y and FREQ)."
   ] },
   { version: "1.4.22.28", date: "2026-12-26", changes: [
@@ -171592,9 +171593,9 @@ function renderEqn(){
   ctx.restore();
 }
 
-/* STAT mode (LAX 2026-12-26, v1.4.22.28, ROUGH): MODE 3 opens the data table. Type 1 (SD) has an X column only, types 2-8 have X and Y. Up to 80 rows (1-var) or 40 (2-var). The numbers are drawn with the smallest font GT (3x5 dots, advance 4, draft glyphs: digits, '.', '-', and E for huge or tiny values).
+/* STAT mode (LAX 2026-12-26, v1.4.22.28, ROUGH): MODE 3 opens the data table. Type 1 (SD) has an X column only, types 2-8 have X and Y. Up to 80 rows (1-var) or 40 (2-var). The numbers are drawn with the smallest font GT (3x5 dots, advance 4, LAX-drawn digits, '.', '-'; M = multiplication dot and T = small 10 always sit together for x10^n when a number does not fit).
    Typing uses the normal editor: = stores the value in the highlighted cell and moves down, Up/Down/Left/Right move (the typed entry is stored first), Del on an empty entry clears the cell. AC leaves the table, and only then does Apps work: 1 Type, 2 Data (back to the table), 3 Edit and the rest are not built yet. */
-const GT={"0":"111 101 101 101 111","1":"010 110 010 010 111","2":"111 001 111 100 111","3":"111 001 111 001 111","4":"101 101 111 001 001","5":"111 100 111 001 111","6":"111 100 111 101 111","7":"111 001 001 001 001","8":"111 101 111 101 111","9":"111 101 111 001 111",".":"000 000 000 000 010","-":"000 000 111 000 000","E":"111 100 111 100 111","X":"101 101 010 101 101","Y":"101 101 010 010 010","F":"111 100 111 100 100","R":"110 101 110 101 101","Q":"111 101 101 111 001"};
+const GT={"0":"111 101 101 101 111","1":"010 010 010 010 010","2":"111 001 111 100 111","3":"111 001 111 001 111","4":"101 101 101 111 001","5":"111 100 111 001 111","6":"111 100 111 101 111","7":"111 101 001 001 001","8":"111 101 111 101 111","9":"111 101 111 001 111",".":"000 000 000 110 110","-":"000 000 111 000 000","E":"111 100 111 100 111","X":"101 101 010 101 101","Y":"101 101 010 010 010","F":"111 100 111 100 100","R":"110 101 110 101 101","Q":"111 101 101 110 001","M":"000 000 010 000 000","T":"010 101 101 101 010"};
 let stat=null,statFreq=false;
 const ST_MAX=[80,40];
 function statStart(name){
@@ -171608,7 +171609,17 @@ function statLen(){
   return Math.max(...statCols().map(c=>n(stat[c])));
 }
 const statRows=()=>Math.min(ST_MAX[stat.two?1:0],statLen()+1);
-function statCell(v,w){if(v==null)return '';return fmtNum(v,10).replace('e+','E').replace('e','E').slice(0,w||10)}
+function statCell(v,w){
+  if(v==null)return '';w=w||10;
+  let t=fmtNum(v,10).replace('e+','E').replace('e','E');
+  if(t.length<=w&&!t.includes('E'))return t;
+  if(!t.includes('E')&&Math.abs(v)>=0.01&&Math.abs(v)<1e10){for(let d=9;d>=0;d--){const u=String(+v.toFixed(d));if(u.length<=w)return u}}
+  /* too long (or already exponential): x10^n, drawn as two glyphs M (multiplication dot) and T (small 10) followed by the exponent digits; the mantissa gives up digits until it fits */
+  for(let p=9;p>=0;p--){
+    const [m0,e0]=v.toExponential(p).split('e'),m=m0.includes('.')?m0.replace(/0+$/,'').replace(/\.$/,''):m0,e=String(+e0);
+    const u=m+'MT'+e;if(u.length<=w||p===0)return u.slice(0,w);
+  }
+}
 function statTxt(t,x,y){[...t].forEach((c,k)=>{const g=GT[c];g&&glyph(g,x+4*k,y)})}
 function statCommit(){
   if(!expr.length)return true;
