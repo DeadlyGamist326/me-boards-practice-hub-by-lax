@@ -171654,7 +171654,7 @@ function renderStat(){
   const s=stat;DW=DW0;if(typeof pickScale==='function')pickScale();
   const nR=statRows();
   if(s.ar<s.rt)s.rt=s.ar;if(s.ar>=s.rt+4)s.rt=s.ar-3;
-  const {lines,gaps,ops,resTop}=layoutAll(expr),T=11+8*Math.min(4,nR),DH=T+resTop;
+  const {lines,gaps,ops,resTop}=layoutAll(expr),T=11+6*Math.min(4,nR),DH=T+resTop;
   DW=Math.max(DW,DW0);
   cv.width=DW*S;cv.height=DH*S;fitLcd();lastView=null;
   ctx.fillStyle=cssv('--ghost');
@@ -171667,7 +171667,7 @@ function renderStat(){
   if(s.rt+4<nR)glyph('11111 01110 00100',DW-6,1);
   ctx.fillRect(11*S,0,S,(T-1)*S);LAY.slice(1).forEach(l=>ctx.fillRect((l[0]-2)*S,0,S,(T-1)*S));
   for(let r=0;r<4;r++){
-    const rr=s.rt+r,y=10+8*r;
+    const rr=s.rt+r,y=10+6*r;
     if(rr>=nR)break;
     const idx=String(rr+1);statTxt(idx,10-4*idx.length-1,y);
     cn.forEach((cc,c)=>{
