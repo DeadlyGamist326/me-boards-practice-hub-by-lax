@@ -291,7 +291,7 @@
 <script>
 const entries = {
   "2026-12-27": {
-    stamp: "v1.4.22.29 \u2013 v1.4.22.34",
+    stamp: "v1.4.22.29 \u2013 v1.4.22.35",
     title: "Calculator: 3x5 X and Y labels in the STAT table",
     body: [
       "v1.4.22.29 (LAX 2026-12-27): X and Y added to the smallest font `GT` (3x5 draft: X `101 101 010 101 101`, Y `101 101 010 010 010`) and the Mode 3 table headers use `statTxt` at (14,2) and (57,2) instead of `smTxt`. Glyph editor artifact (3x5) now also edits 4, 7, X, Y. Waiting for LAX's drawn strings for 4 and 7 (and final X/Y).",
@@ -301,7 +301,8 @@ const entries = {
       "v1.4.22.31 (LAX 2026-12-27): table height is `T=11+6*max(3,nR)`: 3 rows reserved from the start, from the 4th row on it grows without limit (no scroll, `s.rt` stays 0, scroll arrows removed). Highlight box 6 dots tall (1 dot over the numbers, flush at the bottom).",
       "v1.4.22.32 (LAX 2026-12-27): STAT table always uses the 3-column layout `LAY` (X at slot 1, Y slot 2, FREQ slot 3, or X + FREQ in slots 1-2); walls are drawn at the left of each used slot and after the last used one, unused slots stay empty.",
       "v1.4.22.33 (LAX 2026-12-27): the right wall of the 3-column layout was off the canvas (x=97 of 96); slots shifted left: `LAY=[[13,37],[40,64],[67,91]]`, walls at 11, 38, 65, 92.",
-      "v1.4.22.34 (LAX 2026-12-27): titles were off by 1 dot because they were centered in the slot, not between the walls. Walls `WL=[11,39,67,95]` (27 dots inside each, odd, so the 3-wide X/Y and 15-wide FREQ center exactly), slots `LAY=[[13,37],[41,65],[69,93]]`, title x = WL+1+floor((inside-width)/2)."
+      "v1.4.22.34 (LAX 2026-12-27): titles were off by 1 dot because they were centered in the slot, not between the walls. Walls `WL=[11,39,67,95]` (27 dots inside each, odd, so the 3-wide X/Y and 15-wide FREQ center exactly), slots `LAY=[[13,37],[41,65],[69,93]]`, title x = WL+1+floor((inside-width)/2).",
+      "v1.4.22.35 (LAX 2026-12-27): vertical gaps: titles at y=1 (1 dot gap above), first row at y=7 (1 dot gap under the titles, rows `y=7+6*r`), `T=8+6*vis`."
     ]
   },
   "2026-12-26": {
