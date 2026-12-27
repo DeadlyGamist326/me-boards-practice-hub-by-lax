@@ -291,7 +291,7 @@
 <script>
 const entries = {
   "2026-12-27": {
-    stamp: "v1.4.22.29 \u2013 v1.4.22.36",
+    stamp: "v1.4.22.29 \u2013 v1.4.22.37",
     title: "Calculator: 3x5 X and Y labels in the STAT table",
     body: [
       "v1.4.22.29 (LAX 2026-12-27): X and Y added to the smallest font `GT` (3x5 draft: X `101 101 010 101 101`, Y `101 101 010 010 010`) and the Mode 3 table headers use `statTxt` at (14,2) and (57,2) instead of `smTxt`. Glyph editor artifact (3x5) now also edits 4, 7, X, Y. Waiting for LAX's drawn strings for 4 and 7 (and final X/Y).",
@@ -303,7 +303,8 @@ const entries = {
       "v1.4.22.33 (LAX 2026-12-27): the right wall of the 3-column layout was off the canvas (x=97 of 96); slots shifted left: `LAY=[[13,37],[40,64],[67,91]]`, walls at 11, 38, 65, 92.",
       "v1.4.22.34 (LAX 2026-12-27): titles were off by 1 dot because they were centered in the slot, not between the walls. Walls `WL=[11,39,67,95]` (27 dots inside each, odd, so the 3-wide X/Y and 15-wide FREQ center exactly), slots `LAY=[[13,37],[41,65],[69,93]]`, title x = WL+1+floor((inside-width)/2).",
       "v1.4.22.35 (LAX 2026-12-27): vertical gaps: titles at y=1 (1 dot gap above), first row at y=7 (1 dot gap under the titles, rows `y=7+6*r`), `T=8+6*vis`.",
-      "v1.4.22.36 (LAX 2026-12-27): `layoutAll` uses the small font for the whole typed line while `stat.in` (STAT table open). `renderStat` draws the highlighted cell's stored value right aligned (small font, `smTxt`) in the typing line when `expr` is empty; typing hides it, = stores (existing `statCommit`)."
+      "v1.4.22.36 (LAX 2026-12-27): `layoutAll` uses the small font for the whole typed line while `stat.in` (STAT table open). `renderStat` draws the highlighted cell's stored value right aligned (small font, `smTxt`) in the typing line when `expr` is empty; typing hides it, = stores (existing `statCommit`).",
+      "v1.4.22.37 (LAX 2026-12-27): STAT table blocks INTEG, DDX, Pol(, Rec( and i like the other unused keys (LAX Mode 3 guide section 5). Audit for LAX's line-mode guide: the small font GS lacks the separator for 2\u231f3 (SEPC), ^, superscript 2 and 3, the root sign and %; everything else the guide types (digits, letters of sin/cos/tan/log/ln/Abs/nPr/nCr, e, pi, !, x10, -1 superscript, parentheses) already exists. Waiting for LAX to confirm which font the typed line uses before drafting them."
     ]
   },
   "2026-12-26": {
