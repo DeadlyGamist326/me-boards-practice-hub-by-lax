@@ -291,14 +291,15 @@
 <script>
 const entries = {
   "2026-12-27": {
-    stamp: "v1.4.22.29 \u2013 v1.4.22.31",
+    stamp: "v1.4.22.29 \u2013 v1.4.22.32",
     title: "Calculator: 3x5 X and Y labels in the STAT table",
     body: [
       "v1.4.22.29 (LAX 2026-12-27): X and Y added to the smallest font `GT` (3x5 draft: X `101 101 010 101 101`, Y `101 101 010 010 010`) and the Mode 3 table headers use `statTxt` at (14,2) and (57,2) instead of `smTxt`. Glyph editor artifact (3x5) now also edits 4, 7, X, Y. Waiting for LAX's drawn strings for 4 and 7 (and final X/Y).",
       "v1.4.22.29 (LAX 2026-12-27): Shift + MODE page 2 item 4 STAT opens 1:ON 2:OFF (`statFreq`). ON adds a FREQ column (`stat.F`, `statCols()`), 1, 2 or 3 columns laid out by `LAY` in `renderStat`. Glyphs F, R, Q added to `GT` (draft), FREQ label drawn with `statTxt`. The glyph editor artifact has redraw tags for 4, 7, X, Y, F, R, Q and shows a FREQ column preview.",
       "v1.4.22.29 (LAX 2026-12-27): LAX sent his drawn GT strings (1, 4, 7, '.' redrawn; X, Y, F, R, Q kept as drafted). New glyphs M (multiplication dot) and T (small 10), always drawn together for x10^n; `statCell(v,w)` shows a number that does not fit with fewer decimals, then as mantissa + MT + exponent digits (e.g. -1.023MT4), mantissa shortened until it fits the column width.",
       "v1.4.22.30 (LAX 2026-12-27): LAX drew M `000 000 101 001 001` and T `000 000 111 101 111`. STAT table height follows the visible rows (`T=11+8*min(4,nR)`, so a new table shows 1 row and grows to 4), column titles centered in their column, horizontal line under the titles removed. Row pitch 6 dots (1 dot gap between rows, `y=10+6*r`, `T=11+6*min(4,nR)`).",
-      "v1.4.22.31 (LAX 2026-12-27): table height is `T=11+6*max(3,nR)`: 3 rows reserved from the start, from the 4th row on it grows without limit (no scroll, `s.rt` stays 0, scroll arrows removed). Highlight box 6 dots tall (1 dot over the numbers, flush at the bottom)."
+      "v1.4.22.31 (LAX 2026-12-27): table height is `T=11+6*max(3,nR)`: 3 rows reserved from the start, from the 4th row on it grows without limit (no scroll, `s.rt` stays 0, scroll arrows removed). Highlight box 6 dots tall (1 dot over the numbers, flush at the bottom).",
+      "v1.4.22.32 (LAX 2026-12-27): STAT table always uses the 3-column layout `LAY` (X at slot 1, Y slot 2, FREQ slot 3, or X + FREQ in slots 1-2); walls are drawn at the left of each used slot and after the last used one, unused slots stay empty."
     ]
   },
   "2026-12-26": {
