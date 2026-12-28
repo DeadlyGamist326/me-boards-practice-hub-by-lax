@@ -291,13 +291,14 @@
 <script>
 const entries = {
   "2026-12-28": {
-    stamp: "v1.4.22.39 \u2013 v1.4.22.42",
+    stamp: "v1.4.22.39 \u2013 v1.4.22.43",
     title: "Calculator: MODE 5 EQN coefficient table in the STAT table style",
     body: [
       "v1.4.22.39 (LAX 2026-12-28, photo of the real F-789SGA EQN screen): simultaneous EQN (2/3/4 unknown) now draws through `renderEqnTable()`: letters a b c (d e) in the header (GS font), row numbers and cell values in the 3x5 GT font via `statTxt`/`statCell`, same column lines WL/LAY as `renderStat`. Polynomial EQN (Quad/Cubic/Quart) keeps the old a= b= list. Scrolling arrows: left/right in the header row, up/down in the row-number column. Checked by rendering the standalone calculator page in Chromium.",
       "v1.4.22.40 (LAX 2026-12-28): EQN simultaneous answers carry a resDisp-style object (`ln.d`, rational via `approxRat`, start mode `fracPick`) so `renderEqnRes` draws a standing fraction through `resLayout`/`drawOps`; `eqnConv` applies the F<->D and a b/c rules of `convKey` to every line (keys FD and FRAC in `eqnKey` while the answer is shown). Pages are built by height (max 42 dots). Labels X and Y use the big Alpha glyphs G['X'], G['Y'] (z and t unchanged). Polynomial roots (Quad/Cubic/Quart) are not converted yet.",
       "v1.4.22.41 (LAX 2026-12-28): `renderEqnTable` no longer scrolls: all rows and columns are drawn (column width from the column count, W0 = 11 for 3 columns else 6; 4 chars fit per cell in the 5-column table). The small text e of the 5th header (`\\ue030`) had no GS glyph, a DRAFT one was added for LAX to redraw.",
-      "v1.4.22.42 (LAX 2026-12-28, 3 photos of the real Quad/Cubic/Quart EQN screens): polynomial EQN is now one row of cells (`rows=1`, `cols=n+1`) drawn by `renderEqnTable` with `poly` set: no row number column, 3 columns visible, window follows the active cell (`ct`), small left/right arrow glyphs (DRAFT, drawn in code) in the header row. Up/Down do nothing in the single row. Column lines kept as in the simultaneous table; the photos show no lines and a ] bracket at the right edge (not drawn)."
+      "v1.4.22.42 (LAX 2026-12-28, 3 photos of the real Quad/Cubic/Quart EQN screens): polynomial EQN is now one row of cells (`rows=1`, `cols=n+1`) drawn by `renderEqnTable` with `poly` set: no row number column, 3 columns visible, window follows the active cell (`ct`), small left/right arrow glyphs (DRAFT, drawn in code) in the header row. Up/Down do nothing in the single row. Column lines kept as in the simultaneous table; the photos show no lines and a ] bracket at the right edge (not drawn).",
+      "v1.4.22.43 (LAX 2026-12-28, MODE 5 reference sheet): checked every sample of LAX's sheet against the build (all answers matched). Fixed: 4 unknown labels are w, X, Y, z (DRAFT glyph `G['w']` added, for LAX to redraw); root order is complex first then real by |x| desc, positive first (cubic 0.3+0.33i, 0.3-0.33i, -1; quartic 2, -2, 1, -1). Math ERROR for parallel lines and a = 0, Syntax ERROR for a bad cell were already right."
     ]
   },
   "2026-12-27": {
