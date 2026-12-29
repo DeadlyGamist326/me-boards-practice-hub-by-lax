@@ -290,6 +290,13 @@
 
 <script>
 const entries = {
+  "2026-12-29": {
+    stamp: "v1.4.22.51",
+    title: "Calculator: EQN table opens in viewing mode",
+    body: [
+      "v1.4.22.51 (LAX 2026-12-29): EQN table viewing mode. All cells default to 0; while nothing is typed the value of the highlighted cell is drawn right aligned under the table (same code as the STAT table, `fmtNum(v,10)`). `eqnKey` `=`: nothing typed -> `eqnSolve()` right away (Math ERROR on a singular system, e.g. all zeros); something typed -> `eqnCommit()` and `eqnGo(idx+1)` into viewing mode on the next cell (on the last cell it stays there). This replaces the old rule where = on the last cell solved after typing."
+    ]
+  },
   "2026-12-28": {
     stamp: "v1.4.22.39 \u2013 v1.4.22.50",
     title: "Calculator: MODE 5 EQN coefficient table in the STAT table style",
