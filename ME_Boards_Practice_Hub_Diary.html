@@ -291,9 +291,10 @@
 <script>
 const entries = {
   "2026-12-31": {
-    stamp: "v1.4.22.65",
+    stamp: "v1.4.22.65 \u2013 v1.4.22.66",
     title: "Calculator MATX size picker",
     body: [
+      "v1.4.22.66 (LAX 2026-12-31): MATX input table. `matStart(letter,m,n)` builds an `eqn` of type `mat` (rows m, columns n); `renderEqnTable` draws it like the sim table but without row numbers/column letters and with the title `MatA: 4x4` on the top line; `eqnKey` = on a mat cell stores and moves on (no solve). Changed: `menuPick` (MAT SIZE), `matStart`, `renderEqnTable`, `eqnKey`.",
       "v1.4.22.65 (LAX 2026-12-31, 4 photos of the real unit): MODE 7, then MatA-MatD in the Matrix? menu, opens the size screen. New `MENUS['MAT SIZE']` (4 pages by row count m = 4,3,2,1; items 1-4 = columns 4,3,2,1), `menu.mat` holds the letter; `renderMenu` draws the header `MatX(m\u00d7n)` + `m\u00d7n?` and the up/down arrows at the top right (page 1 down only, pages 2-3 both, page 4 up only). Picking a size only shows a notice for now (matrix editor not built). Changed: `menuPick` (MODE-7 branch, MAT SIZE branch), `renderMenu`."
     ]
   },
