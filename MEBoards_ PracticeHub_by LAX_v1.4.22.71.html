@@ -10765,7 +10765,7 @@ function fpfPick(btn) {
 
 const CHANGELOG = [
   { version: "1.4.22.71", date: "2027-01-01", changes: [
-    "Calculator: in the Mode 5 (EQN) coefficient tables and the Mode 7 (MATX) matrix tables, the highlight of a first-column cell now starts 2 dots closer to the left bracket (one blank dot column stays between them), and both brackets now end level with the last row instead of one dot below it (the last version had moved the highlight the wrong way)."
+    "Calculator: in the Mode 5 (EQN) coefficient tables and the Mode 7 (MATX) matrix tables, the highlight of a first-column cell now starts 2 dots closer to the left bracket (one blank dot column stays between them), and both brackets now end level with the bottom of the last row instead of one dot below it (the last version had moved the highlight the wrong way)."
   ] },
   { version: "1.4.22.70", date: "2027-01-01", changes: [
     "Calculator: in the Mode 5 (EQN) coefficient tables and the Mode 7 (MATX) matrix tables, the highlight of a first-column cell now starts 2 dots further from the left bracket."
@@ -171946,7 +171946,7 @@ function renderEqnTable(){
   ctx.fillStyle=cssv('--ink');
   /* as on the real calculator (LAX photos 2026-12-28): letters a b c.. centred over their columns, row numbers and a tall [ at the left, a tall ] at the right, no column lines; the columns keep the default 28-dot width (LAX ruling): simultaneous tables show every column and row (the screen gets wider), the one-row polynomial table shows 3 columns at a time and moves with the active cell */
   const XL=poly?3:9,XR=poly?93:9+28*C,CW=Math.floor((XR-XL)/C);
-  const bt=8,bh=6*R-1;/* brackets end with the last row, no dot below it (LAX 2027-01-01 editor result) */
+  const bt=8,bh=6*R;/* brackets end level with the bottom of the last row, no dot below it (LAX 2027-01-01) */
   ctx.fillRect((XL-3)*S,bt*S,S,bh*S);ctx.fillRect((XL-3)*S,bt*S,2*S,S);ctx.fillRect((XL-3)*S,(bt+bh-1)*S,2*S,S);
   ctx.fillRect((XR+2)*S,bt*S,S,bh*S);ctx.fillRect((XR+1)*S,bt*S,2*S,S);ctx.fillRect((XR+1)*S,(bt+bh-1)*S,2*S,S);
   if(e.t==='mat')smTxt('Mat'+e.mat+(e.ro?'':': '+e.rows+'x'+e.cols),0,1);
