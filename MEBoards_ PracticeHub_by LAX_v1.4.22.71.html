@@ -171949,7 +171949,7 @@ function renderEqnTable(){
   const bt=8,bh=6*R;/* brackets end level with the bottom of the last row, no dot below it (LAX 2027-01-01) */
   ctx.fillRect((XL-3)*S,bt*S,S,bh*S);ctx.fillRect((XL-3)*S,bt*S,2*S,S);ctx.fillRect((XL-3)*S,(bt+bh-1)*S,2*S,S);
   ctx.fillRect((XR+2)*S,bt*S,S,bh*S);ctx.fillRect((XR+1)*S,bt*S,2*S,S);ctx.fillRect((XR+1)*S,(bt+bh-1)*S,2*S,S);
-  if(e.t==='mat')smTxt('Mat'+e.mat+(e.ro?'':': '+e.rows+'x'+e.cols),0,1);
+  if(e.t==='mat')smTxt('Mat'+e.mat+(e.ro?'':': '+e.rows+'\u00d7'+e.cols),0,1);
   else for(let c=0;c<C;c++){const cc=e.ct+c;smTxt(EQ_LET[cc],XL-1+CW*c+10,1)}
   if(e.ct>0)glyph('00010 00110 01110 00110 00010',0,1);if(e.ct+C<e.cols)glyph('01000 01100 01110 01100 01000',DW-6,1);
   for(let r=0;r<R;r++){
