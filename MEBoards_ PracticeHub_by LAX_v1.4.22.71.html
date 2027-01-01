@@ -10765,7 +10765,7 @@ function fpfPick(btn) {
 
 const CHANGELOG = [
   { version: "1.4.22.71", date: "2027-01-01", changes: [
-    "Calculator: in the Mode 5 (EQN) coefficient tables and the Mode 7 (MATX) matrix tables, the highlight of a first-column cell now starts 2 dots closer to the left bracket (it had moved the wrong way in the last version)."
+    "Calculator: in the Mode 5 (EQN) coefficient tables and the Mode 7 (MATX) matrix tables, the highlight of a first-column cell now starts 4 dots further left than before, so it covers the left bracket (the last version had moved it the wrong way)."
   ] },
   { version: "1.4.22.70", date: "2027-01-01", changes: [
     "Calculator: in the Mode 5 (EQN) coefficient tables and the Mode 7 (MATX) matrix tables, the highlight of a first-column cell now starts 2 dots further from the left bracket."
@@ -171956,7 +171956,7 @@ function renderEqnTable(){
     const rr=e.rt+r,y=9+6*r,idx=String(rr+1);
     if(!poly&&e.t!=='mat')statTxt(idx,XL-8,y);
     for(let c=0;c<C;c++){
-      const cc=e.ct+c,x0=XL+CW*c+1-(cc===0?2:0),x1=XL+CW*(c+1)-1,on=rr===e.ar&&cc===e.ac,t=statCell(e.vals[rr*e.cols+cc],Math.floor((x1-x0+1)/4));/* first column starts 2 dots to the left, closer to the bracket (LAX 2027-01-01) */
+      const cc=e.ct+c,x0=XL+CW*c+1-(cc===0?4:0),x1=XL+CW*(c+1)-1,on=rr===e.ar&&cc===e.ac,t=statCell(e.vals[rr*e.cols+cc],Math.floor((x1-x0+1)/4));/* first column highlight starts 4 dots to the left so it covers the left bracket (LAX 2027-01-01) */
       if(on){ctx.fillRect(x0*S,(y-1)*S,(x1-x0+1)*S,6*S);ctx.fillStyle=EQ_BG}
       statTxt(t,x1-4*t.length,y);
       if(on)ctx.fillStyle=cssv('--ink');
